@@ -1,0 +1,1238 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Document Editor — Delivery Challan & Gate Pass</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto:ital,wght@0,400;0,700;1,700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.6/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js"></script>
+<style>
+:root{--ink:#0f172a;--mut:#64748b;--line:#dbe1ea;--acc:#1d4ed8;--bg:#e9edf3;--red:#c81e1e;--ok:#15803d;--fs:1;--pad:1}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:14px/1.45 Inter,system-ui,"Segoe UI",Arial,sans-serif;color:var(--ink)}
+button{font:inherit;cursor:pointer}button:disabled{opacity:.42;cursor:not-allowed}
+#ribbon{position:sticky;top:0;z-index:20;background:#fff;border-bottom:1px solid var(--line);box-shadow:0 2px 10px #0f172a12}
+.tb1{display:flex;align-items:center;gap:12px;padding:8px 18px;background:var(--ink);color:#fff;flex-wrap:wrap}
+.tb1 h1{margin:0;font-size:15px;letter-spacing:.2px}.chip{background:#ffffff1f;border-radius:99px;padding:3px 11px;font-size:12px}
+.docsw{display:flex;gap:3px;background:#ffffff14;padding:3px;border-radius:8px}
+.docsw button{background:transparent;color:#cbd5e1;border:0;border-radius:6px;padding:4px 10px;font-size:12px;font-weight:600}
+.docsw button.on{background:#2563eb;color:#fff}
+.tabs{display:flex;gap:4px;margin-left:auto}.tabs:has(#tabP[hidden]){display:none}.tab{background:transparent;color:#cbd5e1;border:0;border-radius:7px;padding:6px 12px;font-weight:600}.tab.on{background:#fff;color:var(--ink)}
+.tb2{display:flex;flex-wrap:wrap;gap:6px 14px;padding:8px 18px;align-items:flex-end}
+.grp{display:flex;flex-direction:column;gap:3px}.grp>span{font-size:10px;text-transform:uppercase;letter-spacing:.8px;color:var(--mut);font-weight:600}
+.grp>div{display:flex;gap:4px;flex-wrap:wrap;align-items:center}
+.b{border:1px solid var(--line);background:#f8fafc;color:var(--ink);border-radius:7px;padding:5px 9px;font-weight:500;font-size:12.5px}.b:hover:not(:disabled){background:#eef2f7;border-color:#c3ccd9}
+.b.p{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}.b.p:hover:not(:disabled){background:#1e40af}.b.d{color:var(--red)}
+.b.on{background:#dbeafe;border-color:#2563eb;color:#1e40af;font-weight:600}
+.sel-co{border:1px solid #cbd5e1;background:#f8fafc;color:var(--ink);border-radius:7px;padding:5px 8px;font-weight:600;font-size:12.5px;max-width:205px}
+.zl{min-width:40px;text-align:center;font-weight:600;font-size:12.5px}
+#notebar{display:none;margin:14px auto 0;max-width:1100px;padding:10px 14px;border-radius:9px;background:#fff7e6;border:1px solid #f5d28a;color:#6b4500;font-size:13px;align-items:center;gap:12px}
+#notebar.show{display:flex}#notebar button{margin-left:auto;border:0;background:none;font-size:18px;color:inherit}
+main{padding:16px 10px 60px}
+#empty{max-width:780px;margin:40px auto;background:#fff;border-radius:16px;padding:38px;text-align:center;box-shadow:0 8px 30px #0f172a14}
+#empty h2{margin:0 0 8px;font-size:22px}#empty p{color:var(--mut);margin:0 auto 22px;max-width:580px}#empty .row{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
+.page{width:210mm;height:296mm;padding:calc(9.5mm * var(--pad)) 12.5mm 0 12.5mm;background:#fff;margin:0 auto 14px;position:relative;box-shadow:0 4px 18px #0003;font-family:Roboto,Arial,sans-serif;color:#000;break-after:page;overflow:hidden}
+.page:last-child{break-after:auto;margin-bottom:0}
+.stage{width:210mm;margin:0 auto}
+#measure{position:absolute;left:-12000px;top:0;width:210mm;visibility:hidden;pointer-events:none}
+#measure .page{margin:0}
+.ed{outline:none;display:inline-block;min-width:8mm;min-height:1em;vertical-align:baseline;border-radius:2px;overflow-wrap:break-word;word-break:normal}
+table.main tbody td .ed,table.main thead th .ed,.gp-meta td .ed{display:block;min-width:0}
+.gp-tot .ed,.gp-wt .ed,.gp-drv .ed{display:inline-block;min-width:10mm;vertical-align:baseline}
+@media screen{.ed:hover{background:#dbeafe}.ed:focus{background:#bfdbfe;box-shadow:0 0 0 1.5px #2563eb}.ed.flash{animation:fl 1.6s}}
+@keyframes fl{0%,60%{background:#fde68a}100%{background:transparent}}
+a.lk{color:#1d4ed8;text-decoration:underline;word-break:break-all}
+
+/* Shared Brand Header */
+.r1{display:flex;justify-content:space-between;align-items:flex-start;min-height:calc(13.5mm * var(--pad));margin-bottom:calc(1.2mm * var(--pad))}
+.brand{display:flex;align-items:center;gap:3mm;position:relative;min-height:13mm}
+.logo{height:calc(14mm * var(--fs));width:auto;max-width:82mm;object-fit:contain;display:block}
+.brand-txt{font-weight:700;font-size:calc(14pt * var(--fs));line-height:1.15;color:#000;letter-spacing:.2px}
+.brand-txt:empty{display:none}
+@media screen{
+ .brand:hover .brand-txt:empty{display:inline-block;min-width:24mm;color:#94a3b8;font-weight:500;font-size:9pt;border:1px dashed #cbd5e1;padding:1px 4px}
+ .brand:hover .brand-txt:empty::before{content:'+ Company name'}
+ .brand-ctl{display:none;position:absolute;left:0;top:100%;margin-top:2px;background:#0f172a;color:#fff;padding:3px 6px;border-radius:5px;gap:4px;z-index:15;white-space:nowrap;box-shadow:0 4px 12px #0004}
+ .brand:hover .brand-ctl,.brand:focus-within .brand-ctl{display:flex}
+ .brand-ctl button{background:#334155;color:#fff;border:0;border-radius:3px;padding:2px 6px;font-size:11px;font-weight:600}
+ .brand-ctl button:hover{background:#2563eb}
+ .brand-ctl button.dg:hover{background:#dc2626}
+}
+@media print{.brand-ctl{display:none!important}}
+
+/* Delivery Challan Layout — Dynamically Scaled */
+.pg{font-weight:700;font-size:calc(10pt * var(--fs));margin:1.5mm 3mm 0 0}
+.r2{display:grid;grid-template-columns:77mm 1fr 77mm;min-height:calc(20mm * var(--pad))}
+.ad{font-size:calc(6.8pt * var(--fs));font-weight:700;line-height:1.4}
+.ttl{text-align:center;font-weight:700;font-size:calc(11.5pt * var(--fs));margin-top:calc(4mm * var(--pad))}
+.bcw{text-align:right}.bc{width:calc(45mm * var(--fs));max-width:52mm;height:auto;display:inline-block}
+.g2{display:flex;justify-content:space-between;align-items:flex-start}.g2>div{width:77mm}
+.box{border:1px solid #000;padding:calc(1mm * var(--pad)) 1.5mm;font-size:calc(7.1pt * var(--fs));line-height:1.35}
+.box.xa{min-height:calc(14mm * var(--pad))}
+.box.xb{min-height:calc(11mm * var(--pad));margin-top:calc(1.5mm * var(--pad))}
+.box.xc{font-size:calc(8.4pt * var(--fs));font-weight:700;line-height:1.42;min-height:calc(25mm * var(--pad));margin-top:calc(1.5mm * var(--pad));padding:calc(1mm * var(--pad)) 1.8mm}
+.wt{margin-top:calc(7mm * var(--pad));font-size:calc(7.3pt * var(--fs));line-height:1.5}
+.tw{margin-top:calc(3.5mm * var(--pad))}
+
+/* Standard Crisp Tables — Dynamically Scaled & No Broken Numbers */
+table{border-collapse:collapse;width:100%;table-layout:fixed}
+td,th{border:1px solid #000;padding:calc(0.65mm * var(--pad)) 1.1mm;font-size:calc(7.1pt * var(--fs));overflow-wrap:break-word;word-break:normal;line-height:1.25;vertical-align:middle}
+th{font-size:calc(7.3pt * var(--fs));text-align:center;user-select:none;vertical-align:middle;min-height:calc(7.5mm * var(--pad));height:calc(7.5mm * var(--pad));padding:calc(0.8mm * var(--pad)) 0.8mm}
+table.ch-main{margin-top:0;border-top:0}
+table.ch-main thead th{border-top:0}
+td.c{text-align:center;white-space:nowrap}
+td.n{text-align:right;white-space:nowrap}
+tr.tot td{font-weight:700;white-space:nowrap}
+
+/* Screen-only controls wrapper */
+.cell-wrap{position:relative;display:block;width:100%;height:100%}
+.rz{position:absolute;right:-4px;top:-2px;width:7px;height:calc(100% + 4px);cursor:col-resize;z-index:3}.rz:hover,.rz.on{background:#2563eb66}
+.ctlin{position:absolute;top:50%;transform:translateY(-50%);display:flex;align-items:center;gap:.4mm;z-index:4}
+.ctlin.l{right:calc(100% + 2.4mm);justify-content:flex-end}
+.ctlin.r{left:calc(100% + 2.4mm);justify-content:flex-start}
+.ctlin input{width:3.6mm;height:3.6mm;margin:0;cursor:pointer}
+.mini{border:0;border-radius:2px;background:#e2e8f0;color:#334155;width:3.4mm;height:3.8mm;padding:0;font-size:7pt;line-height:1;opacity:.45}tr:hover .mini,.mini:focus{opacity:1}.mini:hover{background:#cbd5e1}.mini.dg{background:#fee2e2;color:#b91c1c}
+.addr{width:11mm;height:4mm;background:#dbeafe;color:#1e40af;font-size:6.5pt;opacity:1;border-radius:3px;font-weight:700}
+tr.sel td{background:#dbeafe}
+
+.sg{display:flex;margin-top:calc(10mm * var(--pad));gap:3mm}.ap{flex:1 1 0;min-width:0;max-width:36mm;text-align:center}.ce{margin-left:auto;width:89.5mm;text-align:center;font-size:calc(6.9pt * var(--fs));line-height:1.4}
+.sg h4{margin:0;font-size:calc(8.8pt * var(--fs))}.sig{height:calc(10mm * var(--pad));max-width:100%;margin:calc(3mm * var(--pad)) auto 0;display:block;object-fit:contain}.sp{height:calc(13mm * var(--pad))}.nm{margin-top:calc(2.2mm * var(--pad));font-size:calc(7pt * var(--fs))}.dt{margin-top:calc(2mm * var(--pad));font-size:calc(7pt * var(--fs))}
+.pend{height:0}
+
+/* Gate Pass & Combine Gate Pass Layout — Borderless Top Metadata & Full Crisp Table Borders */
+.gp-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10mm;margin-bottom:calc(4.5mm * var(--pad))}
+.gp-left{width:108mm;display:flex;flex-direction:column;gap:calc(3mm * var(--pad))}
+.gp-right{width:56mm;display:flex;flex-direction:column;align-items:flex-end;gap:calc(2.2mm * var(--pad))}
+.gp-ttl{font-weight:700;font-size:calc(15.5pt * var(--fs));letter-spacing:.2px;line-height:1.1;text-align:right;text-transform:uppercase;white-space:nowrap}
+.gp-bc-wrap{width:100%;text-align:right}
+.gp-bc{width:calc(52mm * var(--fs));max-width:58mm;height:auto;display:inline-block}
+.gp-pg{font-size:calc(7.5pt * var(--fs));font-weight:700;color:#334155;text-align:right}
+.gp-meta{width:100%;border-collapse:collapse;table-layout:fixed;border:none}
+.gp-meta td{border:none!important;padding:calc(1mm * var(--pad)) 1mm calc(1mm * var(--pad)) 0;font-size:calc(8.5pt * var(--fs));line-height:1.35;vertical-align:top;overflow-wrap:break-word;word-break:normal}
+.gp-meta td.lbl{font-weight:700;background:transparent}
+table.gp-main{margin-top:0;border-collapse:collapse;border:1px solid #000}
+table.gp-main th{font-size:calc(8.3pt * var(--fs));font-weight:700;background:#fff;height:calc(7.8mm * var(--pad));border:1px solid #000;padding:calc(1mm * var(--pad)) 1.6mm;vertical-align:middle}
+table.gp-main td{font-size:calc(8.3pt * var(--fs));border:1px solid #000;padding:calc(1.3mm * var(--pad)) 1.8mm;vertical-align:middle;line-height:1.35}
+tr.gp-tot td{font-weight:700;font-size:calc(8.3pt * var(--fs));border:1px solid #000;padding:calc(1.3mm * var(--pad)) 1.8mm;vertical-align:middle;line-height:1.35}
+tr.gp-wt td{font-weight:700;font-size:calc(8.3pt * var(--fs));border:1px solid #000;padding:calc(1.3mm * var(--pad)) 1.8mm;vertical-align:middle;line-height:1.35}
+.gp-drv{margin-top:calc(5mm * var(--pad));width:100%;border-collapse:collapse;table-layout:fixed}
+.gp-drv td{border:1px solid #000;padding:calc(1.4mm * var(--pad)) 2mm;font-size:calc(8.3pt * var(--fs));line-height:1.35;vertical-align:middle}
+.gp-drv td b{font-weight:700;margin-right:1mm}
+.gp-sg-wrap{margin-top:calc(13mm * var(--pad))}
+.gp-sg{display:flex;justify-content:space-between;align-items:flex-end;padding:0 16mm}
+.gp-ap{width:46mm;text-align:center}
+.gp-ap .sig{height:calc(11mm * var(--pad));max-width:100%;margin:0 auto 1mm;display:block;object-fit:contain}
+.gp-ap .sp{height:calc(12mm * var(--pad))}
+.gp-ap h4{margin:0;font-size:calc(9pt * var(--fs));font-weight:700;padding-top:1.2mm;border-top:1px solid #000;display:block;width:100%}
+.gp-ap .nm{margin-top:calc(1.8mm * var(--pad));font-size:calc(7.5pt * var(--fs));font-weight:700;text-transform:uppercase;min-height:1em}
+.gp-ap .dt{margin-top:.8mm;font-size:calc(7.1pt * var(--fs));min-height:1em}
+.gp-foot-note{text-align:center;font-size:calc(7.5pt * var(--fs));margin-top:calc(9mm * var(--pad));color:#000}
+
+/* panels */
+#viewPdf{display:none;max-width:1400px;margin:0 auto}#viewPdf.on{display:block}
+.pdfbar{background:#fff;border-radius:12px;padding:14px 18px;margin:0 auto 14px;display:flex;gap:12px;align-items:center;flex-wrap:wrap;box-shadow:0 2px 10px #0f172a14}
+.pdfbar .msg{flex:1 1 380px;font-size:13px;color:var(--mut)}.pdfbar .msg b{color:var(--ink)}.pdfbar.warn{background:#fff1f1;border:1px solid #f1b4b4}
+#pdfPages{display:flex;flex-direction:column;align-items:center;gap:14px}#pdfPages canvas{background:#fff;box-shadow:0 4px 18px #0003;max-width:100%}
+dialog{border:0;border-radius:16px;padding:0;width:min(700px,94vw);max-height:90vh;box-shadow:0 24px 80px #0f172a66;color:var(--ink)}dialog::backdrop{background:#0b1220a6}
+dialog[open]{display:flex;flex-direction:column}
+.mh{padding:20px 24px 12px;border-bottom:1px solid var(--line)}.mh h2{margin:0;font-size:18px}.mh p{margin:5px 0 0;color:var(--mut);font-size:13px}
+.mb{padding:18px 24px;overflow:auto;flex:1}.mf{display:flex;justify-content:space-between;gap:8px;padding:13px 24px;border-top:1px solid var(--line);flex-wrap:wrap}.mf>div{display:flex;gap:8px;flex-wrap:wrap}
+.fd{display:grid;gap:5px;margin-bottom:13px}.fd label,.lb{font-weight:600;font-size:12px;color:#334155}
+.fd input[type=text],.fd input[type=url],.fd input[type=password],.fd select,.fd textarea{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:9px 10px;font:13.5px Inter,Arial,sans-serif;background:#fff;color:var(--ink)}
+.fd textarea{min-height:170px;resize:vertical;font-family:ui-monospace,Consolas,monospace;font-size:12px}
+.g2c{display:grid;grid-template-columns:1fr 1fr;gap:12px}.ck{display:flex;gap:7px;align-items:center;font-size:13px;margin:4px 0}
+.st{padding:10px 12px;border-radius:9px;background:#eff6ff;color:#1e3a8a;font-size:13px;margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}.st.err{background:#fef2f2;color:#991b1b}.st.ok{background:#f0fdf4;color:#166534}
+.help{font-size:12px;color:var(--mut);margin:4px 0 10px}.prev{font:12px/1.5 ui-monospace,Consolas,monospace;background:#f8fafc;border:1px solid var(--line);border-radius:8px;padding:8px 10px;max-height:170px;overflow:auto}
+.prev mark{background:#fde68a}ol.steps{padding-left:20px;margin:6px 0}ol.steps li{margin:5px 0}
+.co-card{border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px;background:#f8fafc;display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.co-prev{height:48px;max-width:170px;object-fit:contain;border:1px solid #e2e8f0;background:#fff;border-radius:6px;padding:4px}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:60;display:flex;flex-direction:column;gap:8px;align-items:center}
+.t{background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px #0004;max-width:min(560px,92vw)}.t.err{background:#991b1b}.t.ok{background:#166534}
+
+@media print{
+@page{size:A4;margin:0}
+html,body{background:#fff!important;margin:0;padding:0;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+#ribbon,#notebar,#viewPdf,#empty,#toast,dialog,.ctlin,.rz,.brand-ctl{display:none!important}
+.cell-wrap{display:contents!important}
+main{padding:0}.stage{zoom:1!important;margin:0;width:210mm}
+.page{margin:0;box-shadow:none}
+.ed,.ed:hover{background:none!important;box-shadow:none!important}
+tr.sel td{background:none!important}
+table{border-collapse:collapse!important;border-spacing:0!important}
+td,th{border:1px solid #000!important;position:static!important}
+table.ch-main{border-top:0!important}
+table.ch-main thead th{border-top:0!important}
+table.gp-main,table.gp-main th,table.gp-main td{border:1px solid #000!important}
+.gp-meta td{border:none!important}
+.box{border:1px solid #000!important}
+.gp-ap h4{border-top:1px solid #000!important}
+}
+</style></head><body>
+<header id="ribbon">
+ <div class="tb1">
+  <h1>Document Editor</h1>
+  <div class="docsw" id="docSw" title="Switch or start document format">
+   <button type="button" id="swChallan" class="on" onclick="switchDocType('challan')">Delivery Challan</button>
+   <button type="button" id="swGatepass" onclick="switchDocType('gatepass')">Gate Pass</button>
+   <button type="button" id="swCombine" onclick="switchDocType('combine')">Combine Gate Pass</button>
+  </div>
+  <span class="chip" id="chip">No document loaded</span>
+  <div class="tabs"><button class="tab on" id="tabC" onclick="showTab('c')">Document</button><button class="tab" id="tabP" onclick="showTab('p')" hidden>Source PDF</button></div>
+ </div>
+ <div class="tb2">
+  <div class="grp"><span>Company Profile</span><div>
+   <select id="coSelect" class="sel-co" onchange="selectCompany(this.value)" title="Switch active company profile">
+    <option value="texas">1. Texas Packages & Accessories Ltd.</option>
+    <option value="mm">2. M.M ENTERPRISE</option>
+   </select>
+   <button class="b" onclick="openCoLogos()" title="Upload & save logos for both companies">🏢 Logos</button>
+  </div></div>
+  <div class="grp"><span>Load data</span><div>
+   <button class="b" onclick="openImport()">Paste JSON</button>
+   <label class="b">JSON file<input type="file" accept=".json,application/json" hidden onchange="jsonFile(this)"></label>
+   <button class="b" onclick="openApi()">API</button>
+   <button class="b" id="bTok" onclick="openTok()">🔑 Token</button>
+   <label class="b">Upload PDF<input type="file" accept="application/pdf,.pdf" hidden onchange="pdfFile(this)"></label></div></div>
+  <div class="grp"><span>PDF Content Scale & Auto-Fit (Affects Print)</span><div>
+   <button class="b" id="bFsDn" onclick="stepScale(-5)" disabled title="Decrease PDF font & row size to fit more rows per page">A−</button>
+   <span class="zl" id="fsLbl" title="PDF Content Scale">100%</span>
+   <button class="b" id="bFsUp" onclick="stepScale(5)" disabled title="Increase PDF font & row size">A＋</button>
+   <select id="padSel" class="sel-co" style="max-width:105px" onchange="setPad(this.value)" disabled title="Row vertical spacing">
+    <option value="0.62">Ultra Compact</option>
+    <option value="0.8">Compact</option>
+    <option value="1" selected>Normal Pad</option>
+    <option value="1.25">Spacious</option>
+   </select>
+   <button class="b" id="bFit1" onclick="fitToPages(1)" disabled title="Auto-scale so all rows fit into 1 A4 page">Fit 1p</button>
+   <button class="b" id="bFit2" onclick="fitToPages(2)" disabled title="Auto-scale so all rows fit into 2 A4 pages">Fit 2p</button>
+   <button class="b" id="bFit3" onclick="fitToPages(3)" disabled title="Auto-scale so all rows fit into 3 A4 pages">Fit 3p</button>
+   <button class="b" id="bFitN" onclick="fitCustomPages()" disabled title="Fit into exact number of pages">Fit N…</button>
+   <button class="b" id="bFsRst" onclick="resetScale()" disabled title="Reset scale to 100%">Reset</button>
+  </div></div>
+  <div class="grp"><span>Edit</span><div>
+   <button class="b" id="bUndo" onclick="undo()" disabled>↶ Undo</button><button class="b" id="bRedo" onclick="redo()" disabled>↷ Redo</button>
+   <button class="b" id="bFind" onclick="openFind()" disabled>Find & replace</button><button class="b" id="bLink" onclick="linkBtn()">Add link</button></div></div>
+  <div class="grp"><span>Brand / Logo</span><div>
+   <button class="b" id="bLogoImg" onclick="pickLogo()" disabled>🖼️ Logo</button>
+   <button class="b" id="bLogoTxt" onclick="focusLogoText()" disabled>✏️ Name</button>
+   <button class="b d" id="bLogoTxtClr" onclick="clearLogoText()" disabled title="Remove company name text">× Text</button>
+   <button class="b d" id="bLogoClr" onclick="clearLogoImg()" disabled title="Remove logo image">× Logo</button></div></div>
+  <div class="grp"><span>Table rows</span><div>
+   <button class="b" id="bAdd" onclick="addRow()" disabled>＋ Add row</button><button class="b" id="bDup" onclick="dupSel()" disabled>Duplicate</button>
+   <button class="b d" id="bDel" onclick="delSel()" disabled>Delete</button><button class="b" id="bClr" onclick="clearSel()" disabled>Clear</button>
+   <button class="b" id="bRst" onclick="resetWidths()" disabled>Reset cols</button></div></div>
+  <div class="grp"><span>Screen Zoom</span><div><button class="b" onclick="zoomBy(-10)">−</button><span class="zl" id="zl">80%</span><button class="b" onclick="zoomBy(10)">＋</button><button class="b" onclick="zoomBy(0)">Fit</button></div></div>
+  <div class="grp" style="margin-left:auto"><span>Output</span><div><button class="b p" id="bPrint" onclick="openPrint()" disabled>Print / Save PDF</button></div></div>
+ </div>
+</header>
+<input type="file" id="logoInp" accept="image/*" hidden onchange="logoFile(this)">
+<main>
+ <div id="notebar"><span id="noteTxt"></span><button onclick="this.parentNode.classList.remove('show')" aria-label="Dismiss">×</button></div>
+ <section id="viewC">
+  <div id="empty"><h2>No document loaded yet</h2><p>Select your Company Profile above, then paste/upload JSON (Delivery Challan, Gate Pass, or Combine Gate Pass), fetch from API, or upload a PDF.</p>
+   <div class="row"><button class="b p" onclick="openImport()">Paste JSON</button><label class="b">Open JSON file<input type="file" accept=".json,application/json" hidden onchange="jsonFile(this)"></label><button class="b" onclick="openApi()">Connect API</button><label class="b">Upload PDF<input type="file" accept="application/pdf,.pdf" hidden onchange="pdfFile(this)"></label></div>
+   <div class="row"><button class="b" onclick="startBlank('challan')">＋ Blank Delivery Challan</button><button class="b" onclick="startBlank('gatepass')">＋ Blank Gate Pass</button><button class="b" onclick="startBlank('combine')">＋ Blank Combine Gate Pass</button></div></div>
+  <div class="stage" id="doc"></div>
+ </section>
+ <section id="viewPdf">
+  <div class="pdfbar" id="pdfBar"><div class="msg" id="pdfMsg"></div><button class="b" onclick="closePdf()">Close PDF</button></div>
+  <div id="pdfPages"></div>
+ </section>
+</main>
+<div id="measure" aria-hidden="true"></div><div id="toast" aria-live="polite"></div>
+
+<dialog id="dCoLogos"><div class="mh"><h2>Company Profiles & Default Logos</h2><p>Upload logos for both companies once—they are saved in your browser and applied automatically whenever you switch companies.</p></div>
+ <div class="mb">
+  <div class="co-card">
+   <div>
+    <div style="font-weight:700;font-size:14px">1. Texas Packages & Accessories Ltd.</div>
+    <div style="font-size:12px;color:#475569;margin-top:3px">Village: Baupara, Post: Kaultia, Gazipur Sadar, Gazipur, Bangladesh.<br>E-mail: monitoring@texaspackagesbd.com</div>
+   </div>
+   <div style="display:flex;align-items:center;gap:8px">
+    <img id="prevTexas" class="co-prev" alt="Texas Logo" hidden>
+    <label class="b p">Upload Logo<input type="file" accept="image/*" hidden onchange="saveCompanyLogo('texas',this)"></label>
+    <button class="b d" onclick="removeCompanyLogo('texas')">Remove</button>
+   </div>
+  </div>
+  <div class="co-card">
+   <div>
+    <div style="font-weight:700;font-size:14px">2. M.M ENTERPRISE</div>
+    <div style="font-size:12px;color:#475569;margin-top:3px">78, Room No-405, (4th Floor); Motijheel PS; Dhaka- 1000; Bangladesh</div>
+   </div>
+   <div style="display:flex;align-items:center;gap:8px">
+    <img id="prevMm" class="co-prev" alt="M.M Enterprise Logo" hidden>
+    <label class="b p">Upload Logo<input type="file" accept="image/*" hidden onchange="saveCompanyLogo('mm',this)"></label>
+    <button class="b d" onclick="removeCompanyLogo('mm')">Remove</button>
+   </div>
+  </div>
+ </div>
+ <div class="mf"><span></span><div><button class="b p" onclick="$('dCoLogos').close()">Done</button></div></div>
+</dialog>
+
+<dialog id="dImport"><div class="mh"><h2>Import JSON (Challan / Gate Pass / Combine Gate Pass)</h2><p>Paste any JSON response or choose a .json file. The format is detected automatically.</p></div>
+ <div class="mb"><div class="fd"><label for="ta">JSON payload</label><textarea id="ta" spellcheck="false" placeholder="Paste Delivery Challan, Gate Pass, or Combine Gate Pass JSON here…"></textarea></div>
+  <label class="b" style="display:inline-block">Choose .json file…<input type="file" accept=".json,application/json" hidden onchange="fileToTa(this)"></label>
+  <div class="st err" id="impErr" hidden></div></div>
+ <div class="mf"><button class="b d" onclick="$('ta').value='';$('impErr').hidden=true;$('ta').focus()">Clear payload</button><div><button class="b" onclick="$('dImport').close()">Cancel</button><button class="b p" onclick="importTa()">Validate & import</button></div></div></dialog>
+
+<dialog id="dApi"><div class="mh"><h2>API connection</h2><p>Load a Delivery Challan, Gate Pass, or Combine Gate Pass from a JSON endpoint.</p></div>
+ <div class="mb"><div class="fd"><label for="apiUrl">Endpoint URL</label><input id="apiUrl" type="text" placeholder="https://api.example.com/endpoint/123  — or paste a report page link"></div>
+  <div class="g2c"><div class="fd"><label for="apiMethod">HTTP method</label><select id="apiMethod"><option>GET</option><option>POST</option><option>PUT</option><option>PATCH</option></select></div>
+   <div class="fd"><label for="apiTok">Bearer token (optional)</label><input id="apiTok" type="password" autocomplete="off" placeholder="Paste access token"></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><button class="b" onclick="saveTok()">Save token in this browser</button><button class="b d" onclick="clearTok()">Clear saved token</button><span class="help" id="tokSt" style="margin:0"></span></div>
+  <label class="ck"><input type="checkbox" id="remTok" onchange="remChg()"> Remember this token in this browser</label>
+  <div class="fd"><label for="apiBody">Request body (JSON, optional; ignored for GET)</label><textarea id="apiBody" spellcheck="false" style="min-height:80px" placeholder='{"ID": "…"}'></textarea></div>
+  <label class="ck"><input type="checkbox" id="remApi" checked> Remember this endpoint & method (use <code>{id}</code> where the ID goes)</label>
+  <div class="st" id="apiSt">Supports Delivery Challan, Gate Pass, and Combine Gate Pass JSON responses automatically.</div></div>
+ <div class="mf"><button class="b" onclick="clearApi()">Clear fields</button><div><button class="b" onclick="$('dApi').close()">Close</button><button class="b p" id="apiGo" onclick="fetchApi()">Fetch data</button></div></div></dialog>
+
+<dialog id="dFind"><div class="mh"><h2>Find & replace</h2><p>Preview matches, then apply them as one undoable change.</p></div>
+ <div class="mb"><div class="g2c"><div class="fd"><label for="fFind">Find</label><input id="fFind" type="text" oninput="findPrev()"></div><div class="fd"><label for="fWith">Replace with</label><input id="fWith" type="text" placeholder="Leave empty to delete matches"></div></div>
+  <div class="g2c"><div class="fd"><label for="fScope">Scope</label><select id="fScope" onchange="$('fColW').hidden=this.value!=='col';findPrev()"><option value="all">Entire document</option><option value="head">Header fields only</option><option value="table">Table cells only</option><option value="sel">Selected rows only</option><option value="col">One table column…</option></select></div>
+   <div class="fd" id="fColW" hidden><label for="fCol">Column</label><select id="fCol" onchange="findPrev()"></select></div></div>
+  <label class="ck"><input type="checkbox" id="fCase" onchange="findPrev()"> Match case</label><label class="ck"><input type="checkbox" id="fWord" onchange="findPrev()"> Whole word only</label>
+  <div class="st" id="fSt">Type text to find.</div><div class="prev" id="fPrev" hidden></div></div>
+ <div class="mf"><span></span><div><button class="b" onclick="$('dFind').close()">Close</button><button class="b p" id="fGo" onclick="doReplace()" disabled>Replace all</button></div></div></dialog>
+
+<dialog id="dLink"><div class="mh"><h2>Add link</h2><p>The link is inserted into the field you last clicked.</p></div>
+ <div class="mb"><div class="fd"><label for="lWhere">Place link in</label><select id="lWhere"></select></div><div class="st" id="lTarget"></div><div class="fd"><label for="lUrl">Web address</label><input id="lUrl" type="url" placeholder="https://example.com"></div>
+  <div class="fd"><label for="lText">Display text (optional)</label><input id="lText" type="text" placeholder="Leave empty to show the address"></div>
+  <div class="st err" id="lErr" hidden></div></div>
+ <div class="mf"><button class="b" onclick="linkLoad()">Load data from this address</button><div><button class="b" onclick="$('dLink').close()">Cancel</button><button class="b p" onclick="applyLink()">Insert link only</button></div></div></dialog>
+
+<dialog id="dPrint"><div class="mh"><h2>Print / Save as PDF</h2><p id="prSum"></p></div>
+ <div class="mb"><p style="margin-top:0">Your browser creates the PDF from the exact A4 layout (including your selected PDF Content Scale & Padding). In the print window choose:</p>
+  <ol class="steps"><li><b>Destination:</b> “Save as PDF” (or your printer).</li><li><b>Paper size:</b> A4 · <b>Margins:</b> None.</li><li><b>Scale:</b> Default / 100% — <u>do not</u> use “Fit to page”.</li><li><b>Options:</b> turn <b>Background graphics</b> on and <b>Headers and footers</b> off.</li><li><b>Pages:</b> All.</li></ol></div>
+ <div class="mf"><span></span><div><button class="b" onclick="$('dPrint').close()">Cancel</button><button class="b p" onclick="$('dPrint').close();setTimeout(()=>window.print(),80)">Open print window</button></div></div></dialog>
+
+<dialog id="dTok"><div class="mh"><h2>Access token</h2><p>Save your bearer token once in this browser so you don’t paste it each time you use the API.</p></div>
+ <div class="mb"><div class="fd"><label for="tkIn">Bearer token</label><input id="tkIn" type="password" autocomplete="off" placeholder="Paste token (or the whole report link — the t=… part is picked up)"></div>
+  <div class="st" id="tkSt"></div></div>
+ <div class="mf"><button class="b d" onclick="tkClear()">Clear saved token</button><div><button class="b" onclick="$('dTok').close()">Close</button><button class="b p" onclick="tkSave()">Save in this browser</button></div></div></dialog>
+
+<dialog id="dMsg"><div class="mh"><h2 id="mT"></h2></div><div class="mb" id="mB"></div><div class="mf"><span></span><button class="b p" onclick="$('dMsg').close()">OK</button></div></dialog>
+<script>
+const $=id=>document.getElementById(id),PX=96/25.4,TOKEN_KEY='challanEditor.bearerToken.v1',API_KEY='challanEditor.apiEndpoint.v1',CO_KEY='challanEditor.companies.v1',CO_ACT='challanEditor.activeCo.v1';
+let S=null,HIST=[],REDO=[],SEL=new Set(),CUR=[],zoomPct=80,lastField=null,ES=null,PDFDOC=null,PDFNAME='',PDFTEXT=false,pdfTimer=0;
+const WDEF={1:66,2:54,3:90,4:58,5:52,6:38,7:42,8:52,9:175};
+const HL={addr1:'Address line 1',addr2:'Address line 2',email:'E-mail',billName:'Bill-to / Customer name',billAddr:'Bill-to / Factory address',contact:'Contact person',shipName:'Ship-to name',shipAddr:'Ship-to address',buyer:'Buyer',brand:'Brand',po:'Customer PO',ref:'Customer ref no',challanNo:'Challan no',gatePassNo:'Gate Pass no',combineGatePassNo:'Combine Gate Pass no',date:'Date',wo:'Work order no',job:'Job No / Job Bag No',mkt:'Marketing',cs:'CS name',net:'Net weight',gross:'Gross weight',deliveryMan:'Delivery Man',deliveryManMobile:'Delivery Man Mobile',name:'Driver name',mobile:'Driver Mobile no',vehicle:'Vehicle no',pack:'Packing / Box',link:'Online link',footNote:'Footer note'};
+const clean=s=>s==null?'':String(s).replace(/\u00a0/g,' ').replace(/\s+/g,' ').trim();
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&','<':'<','>':'>','"':'"'}[c]));
+const num=v=>{const x=parseFloat(String(v==null?'':v).replace(/,/g,''));return isNaN(x)?0:x};
+const fnum=x=>Number.isInteger(x)?String(x):String(+x.toFixed(4));
+function toast(m,t=''){const e=document.createElement('div');e.className='t '+t;e.textContent=m;$('toast').appendChild(e);setTimeout(()=>e.remove(),t==='err'?7000:3200)}
+function showMsg(t,h){$('mT').textContent=t;$('mB').innerHTML=h;$('dMsg').showModal()}
+function showNote(t){$('noteTxt').textContent=t;$('notebar').classList.add('show')}
+function fmtDate(d){d=clean(d);const m=d.match(/^(\d{4})-(\d{2})-(\d{2})/);return m?`${m[3]}/${m[2]}/${m[1]}`:d}
+
+/* ---------- Dynamic PDF Content Scale & Auto-Fit Engine ---------- */
+function applyScaleVars(){
+ const fs=(S&&S.fontScale)?S.fontScale:100;
+ const pad=(S&&S.rowPad)?S.rowPad:1;
+ document.documentElement.style.setProperty('--fs',(fs/100).toFixed(3));
+ document.documentElement.style.setProperty('--pad',String(pad));
+ if($('fsLbl'))$('fsLbl').textContent=fs+'%';
+ if($('padSel'))$('padSel').value=String(pad);
+}
+function stepScale(delta){
+ if(!S)return;
+ snap();
+ const cur=S.fontScale||100;
+ S.fontScale=Math.min(125,Math.max(65,cur+delta));
+ render();
+ toast(`PDF Content Scale set to ${S.fontScale}% (${CUR.length} page${CUR.length>1?'s':''})`);
+}
+function setPad(val){
+ if(!S)return;
+ snap();
+ S.rowPad=parseFloat(val)||1;
+ render();
+ toast(`Row spacing updated (${CUR.length} page${CUR.length>1?'s':''})`);
+}
+function resetScale(){
+ if(!S)return;
+ snap();
+ S.fontScale=100;
+ S.rowPad=1;
+ render();
+ toast('PDF scale & spacing reset to 100%');
+}
+function fitToPages(targetPages){
+ if(!S)return;
+ targetPages=Math.max(1,Math.floor(targetPages));
+ snap();
+ const combos=[
+  {pad:1,min:72,max:115},
+  {pad:0.8,min:70,max:105},
+  {pad:0.62,min:65,max:95}
+ ];
+ let best=null;
+ for(const c of combos){
+  S.rowPad=c.pad;
+  let lo=c.min,hi=c.max,found=null;
+  while(lo<=hi){
+   const mid=Math.floor((lo+hi)/2);
+   S.fontScale=mid;
+   applyScaleVars();
+   const p=measure();
+   if(p.length<=targetPages){
+    found=mid;
+    lo=mid+1;
+   }else{
+    hi=mid-1;
+   }
+  }
+  if(found!==null){
+   best={fontScale:found,rowPad:c.pad};
+   break;
+  }
+ }
+ if(best){
+  S.fontScale=best.fontScale;
+  S.rowPad=best.rowPad;
+  render();
+  toast(`Auto-fitted into ${CUR.length} page${CUR.length>1?'s':''} (Scale: ${S.fontScale}%, Pad: ${S.rowPad})`,'ok');
+ }else{
+  S.fontScale=65;
+  S.rowPad=0.62;
+  render();
+  toast(`Minimum scale (65%) applied — document requires ${CUR.length} pages for ${S.rows.length} rows.`,'err');
+ }
+}
+function fitCustomPages(){
+ if(!S)return;
+ const curP=CUR.length||1;
+ const ans=prompt(`Current document has ${curP} page(s).\nEnter desired number of pages (e.g., 1, 2, 3):`,String(Math.max(1,curP-1)));
+ if(!ans)return;
+ const n=parseInt(ans,10);
+ if(isNaN(n)||n<1)return toast('Please enter a valid page number (1 or more).','err');
+ fitToPages(n);
+}
+
+/* ---------- 2 Default Company Profiles ---------- */
+const DEFAULT_COMPANIES={
+ texas:{
+  id:'texas',
+  name:'Texas Packages & Accessories Ltd.',
+  addr1:'Village: Baupara, Post: Kaultia',
+  addr2:'Gazipur Sadar, Gazipur, Bangladesh.',
+  email:'monitoring@texaspackagesbd.com',
+  logo:''
+ },
+ mm:{
+  id:'mm',
+  name:'M.M ENTERPRISE',
+  addr1:'78, Room No-405, (4th Floor); Motijheel PS;',
+  addr2:'Dhaka- 1000; Bangladesh',
+  email:'',
+  logo:''
+ }
+};
+
+function getSavedLogos(){try{return JSON.parse(localStorage.getItem(CO_KEY)||'{}')}catch(e){return{}}}
+function getActiveCoId(){try{return localStorage.getItem(CO_ACT)||'texas'}catch(e){return'texas'}}
+function getCompanyProfile(id){
+ const base=DEFAULT_COMPANIES[id]||DEFAULT_COMPANIES.texas;
+ const saved=getSavedLogos();
+ return{...base,logo:saved[base.id]||''};
+}
+function applyCompanyToHead(hd,coId){
+ const co=getCompanyProfile(coId);
+ hd.coId=co.id;
+ hd.addr1=co.addr1;
+ hd.addr2=co.addr2;
+ hd.email=co.email;
+ if(co.logo){
+  hd.logo=co.logo;
+  hd.noLogo=false;
+  hd.logoText='';
+ }else{
+  hd.logo='';
+  hd.noLogo=true;
+  hd.logoText=co.name;
+ }
+ return hd;
+}
+function selectCompany(coId){
+ try{localStorage.setItem(CO_ACT,coId)}catch(e){}
+ if($('coSelect'))$('coSelect').value=coId;
+ const co=getCompanyProfile(coId);
+ if(S){
+  snap();
+  applyCompanyToHead(S.head,coId);
+  render();
+ }
+ toast(`Switched company to ${co.name}`,'ok');
+}
+function openCoLogos(){
+ const saved=getSavedLogos();
+ const pt=$('prevTexas'),pm=$('prevMm');
+ if(saved.texas){pt.src=saved.texas;pt.hidden=false}else{pt.hidden=true;pt.src=''}
+ if(saved.mm){pm.src=saved.mm;pm.hidden=false}else{pm.hidden=true;pm.src=''}
+ $('dCoLogos').showModal();
+}
+function saveCompanyLogo(coId,inp){
+ const f=inp.files[0];inp.value='';
+ if(!f||!f.type.startsWith('image/'))return toast('Please choose an image file.','err');
+ const r=new FileReader();
+ r.onload=()=>{
+  const saved=getSavedLogos();
+  saved[coId]=r.result;
+  try{localStorage.setItem(CO_KEY,JSON.stringify(saved))}catch(e){toast('Storage limit reached: '+e.message,'err')}
+  openCoLogos();
+  if(S&&getActiveCoId()===coId){
+   snap();applyCompanyToHead(S.head,coId);render();
+  }
+  toast(`Logo saved for ${DEFAULT_COMPANIES[coId].name}`,'ok');
+ };
+ r.readAsDataURL(f);
+}
+function removeCompanyLogo(coId){
+ const saved=getSavedLogos();
+ delete saved[coId];
+ try{localStorage.setItem(CO_KEY,JSON.stringify(saved))}catch(e){}
+ openCoLogos();
+ if(S&&getActiveCoId()===coId){
+  snap();applyCompanyToHead(S.head,coId);render();
+ }
+ toast(`Logo removed for ${DEFAULT_COMPANIES[coId].name}`);
+}
+
+/* ---------- data model ---------- */
+const blankHead=()=>{
+ const hd={
+  coId:'texas',logo:'',logoText:'',noLogo:true,
+  addr1:'',addr2:'',email:'',
+  billName:'',billAddr:'',contact:'',shipName:'',shipAddr:'',
+  buyer:'',brand:'',po:'',ref:'',
+  challanNo:'',gatePassNo:'',combineGatePassNo:'',
+  date:'',wo:'',job:'',mkt:'',cs:'',
+  net:'0',gross:'0',
+  deliveryMan:'',deliveryManMobile:'',
+  name:'',mobile:'',vehicle:'',
+  pack:'',link:'',
+  footNote:'This is a computer-generated document. No signature is required.'
+ };
+ return applyCompanyToHead(hd,getActiveCoId());
+};
+const LW={style:64,color:56,'product no / po no':115,'po no':68,'order no':88,'article no':66,tpo:38,'ial no.':52,size:40,dept:42,jan:46,'country || code':58,'item description':175,item:195,'challan no':115};
+function defWidths(cols,docType='challan'){
+ if(docType==='gatepass'||docType==='combine'){
+  const w=[28,185,112,68,46,75],t=w.reduce((a,b)=>a+b);
+  return w.map(x=>+(x/t*100).toFixed(3));
+ }
+ const w=[44,...cols.map(c=>LW[c.label.toLowerCase()]||WDEF[c.i]||(/desc/i.test(c.label)?175:58)),56,62,42,64],t=w.reduce((a,b)=>a+b);
+ return w.map(x=>+(x/t*100).toFixed(3));
+}
+function finalize(s){
+ s.docType=s.docType||'challan';
+ s.fontScale=s.fontScale||100;
+ s.rowPad=s.rowPad||1;
+ const minAp=2;
+ const defLabels=['Prepared By','Delivery By'];
+ while(s.appr.length<minAp)s.appr.push({label:defLabels[s.appr.length]||'Approved',sig:'',name:'',date:''});
+ s.appr=s.appr.slice(0,3);
+ const expectedCols=s.docType==='challan'?s.cols.length+5:6;
+ if(!s.widths||s.widths.length!==expectedCols)s.widths=defWidths(s.cols,s.docType);
+ return s;
+}
+function startBlank(dt='challan'){
+ snap();
+ const hd=blankHead();
+ if(dt==='gatepass'||dt==='combine'){
+  const cols=[{i:1,label:'Item'},{i:2,label:'Challan No'}];
+  hd.pack='Box: 0 Carton';
+  S=finalize({docType:dt,cols,rows:[blankRow(cols,dt)],head:hd,appr:[]});
+ }else{
+  const cols=[1,2,3,4,5,6,7,9].map((i,x)=>({i,label:['Style','Color','Product NO / PO NO','TPO','IAL No.','Size','Dept','Item Description'][x]}));
+  S=finalize({docType:'challan',cols,rows:[blankRow(cols,'challan')],head:hd,appr:[]});
+ }
+ SEL.clear();render();
+ toast(`Blank ${docLabel(dt)} created — click any field to edit.`,'ok');
+}
+function blankRow(cols,dt=(S&&S.docType)||'challan'){
+ const k={};cols.forEach(c=>k[c.i]='');
+ return{k,orderQty:'',challanQTY:'',unit:dt==='challan'?'PC':'cone',remarks:''};
+}
+function docLabel(dt){return dt==='combine'?'Combine Gate Pass':dt==='gatepass'?'Gate Pass':'Delivery Challan'}
+function switchDocType(dt){
+ if(!S){startBlank(dt);return}
+ if(S.docType===dt)return;
+ snap();
+ const oldDt=S.docType;
+ S.docType=dt;
+ if((dt==='gatepass'||dt==='combine')&&oldDt==='challan'){
+  const oldCols=[...S.cols];
+  S.cols=[{i:1,label:'Item'},{i:2,label:'Challan No'}];
+  S.rows=S.rows.map(r=>{
+   const descCol=oldCols.find(c=>/desc|item|sample/i.test(c.label))||oldCols[0];
+   return{k:{1:descCol?r.k[descCol.i]||'':'',2:S.head.challanNo||''},orderQty:'',challanQTY:r.challanQTY,unit:r.unit||'cone',remarks:r.remarks};
+  });
+  if(!S.head.gatePassNo&&S.head.challanNo)S.head.gatePassNo=S.head.challanNo;
+  if(!S.head.combineGatePassNo&&dt==='combine')S.head.combineGatePassNo=S.head.gatePassNo||S.head.challanNo;
+  if(S.head.pack&&!/^Box:/i.test(S.head.pack))S.head.pack='Box: '+S.head.pack;
+ }else if(dt==='challan'&&(oldDt==='gatepass'||oldDt==='combine')){
+  S.cols=[1,2,3,4,5,6,7,9].map((i,x)=>({i,label:['Style','Color','Product NO / PO NO','TPO','IAL No.','Size','Dept','Item Description'][x]}));
+  S.rows=S.rows.map(r=>({k:{1:'',2:'',3:r.k[2]||'',4:'',5:'',6:'',7:'',9:r.k[1]||''},orderQty:r.challanQTY,challanQTY:r.challanQTY,unit:r.unit||'PC',remarks:r.remarks}));
+  if(!S.head.challanNo)S.head.challanNo=S.head.combineGatePassNo||S.head.gatePassNo;
+ }
+ S.widths=null;
+ S=finalize(S);
+ SEL.clear();render();
+ toast(`Switched layout to ${docLabel(dt)}`,'ok');
+}
+
+/* ---------- JSON / API parsers ---------- */
+const isCh=o=>o&&typeof o==='object'&&!Array.isArray(o)&&!('combineGatePassNo' in o)&&('deliveryChallanID' in o||'challanNo' in o||'challanQTY' in o||Object.keys(o).some(k=>/^keyEntry/.test(k)));
+function findCh(o,path,d){if(!o||typeof o!=='object'||d>6)return null;path=[...path,o];
+ if(Array.isArray(o)){if(o.some(isCh))return{list:o.filter(isCh),path};for(const x of o){const r=findCh(x,path,d+1);if(r)return r}return null}
+ if(isCh(o))return{list:[o],path};
+ const pri=['deliveryChallan','challanData','challans','challan','data','result','results','response','payload','value','d','items','rows'];
+ const ks=[...pri.filter(k=>k in o),...Object.keys(o).filter(k=>!pri.includes(k))];
+ for(const k of ks){const r=findCh(o[k],path,d+1);if(r)return r}return null}
+
+function findDeepKey(o,targetKey,path=[],d=0){
+ if(!o||typeof o!=='object'||d>6)return null;
+ const nextPath=[...path,o];
+ if(Array.isArray(o)){
+  for(const item of o){const r=findDeepKey(item,targetKey,nextPath,d+1);if(r)return r}
+  return null;
+ }
+ if(Object.prototype.hasOwnProperty.call(o,targetKey)&&o[targetKey]!=null){
+  return{val:o[targetKey],holder:o,path:nextPath};
+ }
+ for(const k of Object.keys(o)){
+  if(o[k]&&typeof o[k]==='object'){
+   const r=findDeepKey(o[k],targetKey,nextPath,d+1);
+   if(r)return r;
+  }
+ }
+ return null;
+}
+function pick(ctxs,keys){for(const c of ctxs)for(const k of keys){const v=c&&c[k];if(v!=null&&v!==''&&typeof v!=='object')return v}return''}
+
+function mapGpApprovals(ctxs,abs){
+ let ap=[];
+ for(const c of ctxs){for(const k of ['approvalInfo','approvalDetails','challanApprovalInfo','approvals','approval','approvalList','footer','footerInfo','signatures','signatureInfo']){let v=c&&c[k];if(v&&!Array.isArray(v)&&typeof v==='object')v=[v];if(Array.isArray(v)&&v.length){ap=v;break}}if(ap.length)break}
+ const mapped=ap.filter(x=>x&&typeof x==='object').map(x=>({
+  label:clean(x.displayLabel||x.label||x.role||x.status||x.title),
+  sig:abs(x.signaturePath||x.signature||x.signatureImage||x.signatureUrl||x.sign||''),
+  name:clean(x.fullName||x.name||x.approvedBy||x.userName),
+  date:clean(x.date||x.approvalDate||x.approvedDate||x.approvedOn)
+ }));
+ const left={label:'Prepared By',sig:'',name:'',date:''};
+ const right={label:'Delivery By',sig:'',name:'',date:''};
+ mapped.forEach((item,idx)=>{
+  if(/delivery/i.test(item.label)){
+   Object.assign(right,{label:item.label||'Delivery By',sig:item.sig,name:item.name,date:item.date});
+  }else if(/prepared|created/i.test(item.label)||idx===0){
+   Object.assign(left,{label:item.label||'Prepared By',sig:item.sig,name:item.name,date:item.date});
+  }else{
+   Object.assign(right,{label:item.label||'Delivery By',sig:item.sig,name:item.name,date:item.date});
+  }
+ });
+ return[left,right];
+}
+
+function detectAndApplyCompany(hd,compName,apiLogo,apiAddr,apiEmail){
+ if(/M\.?\s*M\.?\s*ENTERPRISE/i.test(compName)){
+  applyCompanyToHead(hd,'mm');
+  if($('coSelect'))$('coSelect').value='mm';
+  try{localStorage.setItem(CO_ACT,'mm')}catch(e){}
+ }else if(/TEXAS/i.test(compName)){
+  applyCompanyToHead(hd,'texas');
+  if($('coSelect'))$('coSelect').value='texas';
+  try{localStorage.setItem(CO_ACT,'texas')}catch(e){}
+ }else{
+  applyCompanyToHead(hd,getActiveCoId());
+  if(compName&&hd.noLogo)hd.logoText=compName;
+  if(apiEmail)hd.email=apiEmail;
+  if(apiAddr){const p=apiAddr.split(/\s*[|\n]\s*/);hd.addr1=p[0];hd.addr2=p.slice(1).join(', ')}
+ }
+ if(!hd.logo&&apiLogo){hd.logo=apiLogo;hd.noLogo=false;hd.logoText='';}
+}
+
+function parse(j,base){
+ const abs=u=>{u=clean(u);if(!u||/^(data:|https?:)/i.test(u))return u;try{return base?new URL(u,base).href:u}catch(e){return u}};
+ const parseChallanAppr=(ctxs)=>{
+  let ap=[];
+  for(const c of ctxs){for(const k of ['approvalInfo','approvalDetails','challanApprovalInfo','approvals','approval','approvalList','footer','footerInfo','signatures','signatureInfo']){let v=c&&c[k];if(v&&!Array.isArray(v)&&typeof v==='object')v=[v];if(Array.isArray(v)&&v.length){ap=v;break}}if(ap.length)break}
+  return ap.filter(x=>x&&typeof x==='object').map(x=>({label:clean(x.displayLabel||x.label||x.role||x.status||x.title),sig:abs(x.signaturePath||x.signature||x.signatureImage||x.signatureUrl||x.sign||''),name:clean(x.fullName||x.name||x.approvedBy||x.userName),date:clean(x.date||x.approvalDate||x.approvedDate||x.approvedOn)}));
+ };
+
+ // 1. Auto-detect Combine Gate Pass
+ const cgp=findDeepKey(j,'combineGatePass');
+ if(cgp&&cgp.val&&typeof cgp.val==='object'){
+  const cg=Array.isArray(cgp.val)?cgp.val[0]:cgp.val;
+  if(cg){
+   const ctx=[cg,...[...cgp.path].reverse()];
+   const P=(...a)=>clean(pick(ctx,a));
+   const hd=blankHead();
+   detectAndApplyCompany(hd,P('company','companyName'),abs(P('logoPath','companyLogo','logoUrl','logo')),P('corporateAdderss','corporateAddress','companyAddress','address'),P('email','companyEmail'));
+   const det=Array.isArray(cg.combineGatePassDetails)?cg.combineGatePassDetails:[];
+   const gpList=[...new Set(det.map(x=>clean(x.gatePassNo)).filter(Boolean))];
+   Object.assign(hd,{
+    billName:clean(cg.customerName),
+    billAddr:clean(cg.factoryLocation||cg.deliveryToAddress),
+    buyer:clean(cg.buyerName),
+    job:clean(cg.jobCardNo),
+    gatePassNo:clean(cg.gatePassNo)||gpList.join(', '),
+    combineGatePassNo:clean(cg.combineGatePassNo),
+    date:fmtDate(cg.combineGatePassDate||cg.sendtoGateDate||cg.createdDate),
+    net:clean(cg.netWeight??'0'),
+    gross:clean(cg.grossWeight??'0'),
+    deliveryMan:clean(cg.delilveryMan||cg.deliveryMan),
+    deliveryManMobile:clean(cg.deliveryManMobile),
+    name:clean(cg.driverName),
+    mobile:clean(cg.driverMobile),
+    vehicle:clean(cg.vehicleNo),
+    pack:`Box: ${cg.totalBoxNo??0} ${(det[0]?.weightUnit)||'Carton'}`
+   });
+   const cols=[{i:1,label:'Item'},{i:2,label:'Challan No'}];
+   const rows=det.map(x=>({
+    k:{1:clean(x.productSubCategoryName||x.sampleName),2:clean(x.challanNo)},
+    orderQty:'',
+    challanQTY:x.challanQTY??'',
+    unit:clean(x.unit||'cone'),
+    remarks:clean(x.remarks)
+   }));
+   if(!rows.length)rows.push(blankRow(cols,'combine'));
+   return finalize({docType:'combine',cols,rows,head:hd,appr:mapGpApprovals(ctx,abs)});
+  }
+ }
+
+ // 2. Auto-detect Single / Multi Gate Pass
+ const gp=findDeepKey(j,'gatePass');
+ if(gp&&Array.isArray(gp.val)&&gp.val.length){
+  const list=gp.val,g0=list[0],ctx=[g0,...[...gp.path].reverse()];
+  const P=(...a)=>clean(pick(ctx,a));
+  const hd=blankHead();
+  detectAndApplyCompany(hd,P('company','companyName'),abs(P('logoPath','companyLogo','logoUrl','logo')),P('corporateAdderss','corporateAddress','companyAddress','address'),P('email','companyEmail'));
+  const totBox=list.reduce((a,x)=>a+num(x.boxNo),0);
+  const gpList=[...new Set(list.map(x=>clean(x.gatePassNo)).filter(Boolean))];
+  Object.assign(hd,{
+   billName:clean(g0.customerName),
+   billAddr:clean(g0.factoryLocation||g0.deliveryToAddress),
+   buyer:clean(g0.buyerName),
+   job:clean(g0.jobCardNo),
+   gatePassNo:gpList.join(', ')||clean(g0.gatePassNo),
+   date:fmtDate(g0.sendtoGateDate||g0.createdDate),
+   net:clean(g0.netWeight??'0'),
+   gross:clean(g0.grossWeight??'0'),
+   deliveryMan:clean(g0.delilveryMan||g0.deliveryMan),
+   deliveryManMobile:clean(g0.deliveryManMobile),
+   name:clean(g0.driverName),
+   mobile:clean(g0.driverMobile),
+   vehicle:clean(g0.vehicleNo),
+   pack:`Box: ${totBox} ${g0.weightUnit||'Carton'}`
+  });
+  const cols=[{i:1,label:'Item'},{i:2,label:'Challan No'}];
+  const rows=list.map(x=>({
+   k:{1:clean(x.sampleName||x.productSubCategoryName),2:clean(x.challanNo)},
+   orderQty:'',
+   challanQTY:x.totalChallanQTY??x.challanQTY??x.quantity??'',
+   unit:clean(x.unit||'cone'),
+   remarks:clean(x.remarks)
+  }));
+  return finalize({docType:'gatepass',cols,rows,head:hd,appr:mapGpApprovals(ctx,abs)});
+ }
+
+ // 3. Auto-detect Delivery Challan
+ const f=findCh(j,[],0);if(!f)return null;const ctx=[f.list[0],...[...f.path].reverse()];
+ const h=f.list[0];let list=f.list;
+ if(list.length===1){const nk=['details','items','rows','lines','challanDetails','deliveryChallanDetails','challanItems'].find(k=>Array.isArray(h[k])&&h[k].length&&typeof h[k][0]==='object');if(nk)list=h[nk].map(x=>({...h,...x}))}
+ const cols=[];for(let i=1;i<=20;i++){if(i!==10&&clean(h['keyEntryHeader'+i]))cols.push({i,label:clean(h['keyEntryHeader'+i])})}
+ const rows=list.map(x=>{const k={};cols.forEach(c=>k[c.i]=clean(x['keyEntry'+c.i]));return{k,orderQty:x.orderQty??'',challanQTY:x.challanQTY??'',unit:clean(x.unit),remarks:clean(x.remarks)}});
+ const hd=blankHead(),P=(...a)=>clean(pick(ctx,a));
+ detectAndApplyCompany(hd,P('company','companyName'),abs(pick(ctx,['logoPath','companyLogo','logoUrl','logo'])),P('companyAddress','corporateAdderss','corporateAddress','address'),P('email','companyEmail'));
+ Object.assign(hd,{billName:clean(h.customerName||h.deliveryToName),billAddr:clean(h.invoiceToAddress),contact:clean(h.contactPersonName),shipName:clean(h.deliveryToName),shipAddr:clean(h.deliveryToAddress),buyer:clean(h.buyerName),brand:clean(h.brandName),po:clean(h.customerPONo),ref:clean(h.customerRefNo),challanNo:clean(h.challanNo),date:fmtDate(h.challanDate),wo:clean(h.workOrderNo),job:clean(h.jobCardNo),mkt:clean(h.marketingName),cs:clean(h.csName),net:clean(h.netWeight??''),gross:clean(h.grossWeight??''),name:clean(h.driverName),mobile:clean(h.driverMobile),vehicle:clean(h.vehicleNo),pack:clean(((h.boxNo??'')+' '+(h.weightUnit||'')))});
+ return finalize({docType:'challan',cols,rows,head:hd,appr:parseChallanAppr(ctx)});
+}
+
+/* ---------- paths / history ---------- */
+function getP(p){let o=S;for(const k of p.split('.'))o=o?.[k];return o==null?'':String(o)}
+function setP(p,v){const a=p.split('.');let o=S;for(let i=0;i<a.length-1;i++)o=o[a[i]];o[a[a.length-1]]=v}
+function snap(){if(!S)return;HIST.push(JSON.stringify(S));if(HIST.length>100)HIST.shift();REDO=[];btns()}
+function restore(j){S=JSON.parse(j);SEL.clear();render()}
+function undo(){if(!HIST.length)return;REDO.push(JSON.stringify(S));restore(HIST.pop());toast('Undone')}
+function redo(){if(!REDO.length)return;HIST.push(JSON.stringify(S));restore(REDO.pop());toast('Redone')}
+function syncDocSw(){
+ const dt=S?S.docType:'challan';
+ ['challan','gatepass','combine'].forEach(k=>{
+  const btn=$('sw'+k[0].toUpperCase()+k.slice(1));
+  if(btn)btn.classList.toggle('on',dt===k);
+ });
+}
+function btns(){const on=!!S;syncDocSw();['bFind','bAdd','bRst','bPrint','bLogoImg','bLogoTxt','bFsDn','bFsUp','padSel','bFit1','bFit2','bFit3','bFitN','bFsRst'].forEach(i=>$(i).disabled=!on);$('bLogoClr').disabled=!on||S.head.noLogo;$('bLogoTxtClr').disabled=!on||!clean(S.head.logoText);$('bUndo').disabled=!HIST.length;$('bRedo').disabled=!REDO.length;
+ $('bDup').disabled=$('bDel').disabled=$('bClr').disabled=!SEL.size;$('bDup').textContent=SEL.size?`Duplicate (${SEL.size})`:'Duplicate';$('bDel').textContent=SEL.size?`Delete (${SEL.size})`:'Delete'}
+
+/* ---------- templates ---------- */
+function fmt(v){return esc(v).replace(/\[([^\]]+)\]\((https?:\/\/[^\s)]+)\)|(https?:\/\/[^\s<]+)/g,(_,l,u,b)=>{const url=u||b;return`<a class="lk" href="${url}" target="_blank" rel="noopener noreferrer" title="Ctrl/⌘+click to open">${l||url}</a>`})}
+const E=(p,c='')=>`<span class="ed ${c}" contenteditable="true" spellcheck="false" data-p="${p}">${fmt(getP(p))}</span>`;
+const H=k=>E('head.'+k);
+
+function brandBlock(){
+ const h=S.head;
+ const hasImg=!(h.noLogo||!h.logo);
+ const hasTxt=!!clean(h.logoText);
+ const imgHtml=hasImg?`<img class="logo" alt="Company logo" src="${esc(h.logo)}" onerror="logoFail(this)">`:'';
+ const brandCtl=`<div class="brand-ctl">
+  <button type="button" onclick="pickLogo()">🖼️ ${hasImg?'Change logo':'Add logo'}</button>
+  ${hasImg?`<button type="button" class="dg" onclick="clearLogoImg()">× Remove logo</button>`:''}
+  <button type="button" onclick="focusLogoText()">✏️ ${hasTxt?'Edit name':'Add name'}</button>
+  ${hasTxt?`<button type="button" class="dg" onclick="clearLogoText()">× Remove text</button>`:''}
+ </div>`;
+ return `<div class="brand">${imgHtml}${E('head.logoText','brand-txt')}${brandCtl}</div>`;
+}
+
+function pageHTML(pi,tot,s,e,last){
+ if(S.docType==='gatepass'||S.docType==='combine')return gpPageHTML(pi,tot,s,e,last);
+ const cg='<colgroup>'+S.widths.map((w,i)=>`<col data-c="${i}" style="width:${w}%">`).join('')+'</colgroup>';
+ const labels=['SL.',...S.cols.map((c,i)=>E('cols.'+i+'.label')),'Order QTY','Challan QTY','UOM','Remarks'];
+ const ths=labels.map((l,i)=>`<th><span class="cell-wrap">${i===0?'<div class="ctlin l"><input type="checkbox" class="sa" aria-label="Select all rows" title="Select all rows"></div>':''}${l}<span class="rz" data-c="${i}" title="Drag to resize column"></span></span></th>`).join('');
+ const emailLine=S.head.email?`E-mail: ${H('email')}`:'';
+ return`<div class="page"><div class="r1">${brandBlock()}<div class="pg">Page: ${pi+1} of ${tot}</div></div>
+<div class="r2"><div class="ad">${H('addr1')}<br>${H('addr2')}<br>${emailLine}</div><div class="ttl">Delivery Challan</div><div class="bcw"><svg class="bc"></svg></div></div>
+<div class="g2"><div><div class="box xa"><b>Invoice Address/ Bill to Party</b><br><b>${H('billName')}</b><br>${H('billAddr')}<br>Contact Person: ${H('contact')}</div>
+<div class="box xb"><b>Delivery Address/ Ship to Party/ Notify Party</b><br><b>${H('shipName')}</b><br>${H('shipAddr')}</div><div class="wt">Net Weight : ${H('net')}<br>Gross Weight : ${H('gross')}</div></div>
+<div><div class="box xa"><b>Buyer:</b> ${H('buyer')}<br><b>Brand:</b> ${H('brand')}<br><b>Customer PO:</b> ${H('po')}<br><b>Customer Ref No:</b> ${H('ref')}</div>
+<div class="box xc">Challan No: ${H('challanNo')}<br>Date : ${H('date')}<br>Work Order No: ${H('wo')}<br>Job Bag No: ${H('job')}<br>Marketing: ${H('mkt')}<br>CS Name: ${H('cs')}</div></div></div>
+<div class="tw"><table><colgroup><col style="width:39.2%"><col></colgroup><tr><td>Name: ${H('name')}</td><td>Mobile No.: ${H('mobile')}</td></tr></table><table style="margin-top:-1px"><tr><td>Vehicle No: ${H('vehicle')}</td></tr></table>
+<table class="main ch-main">${cg}<thead><tr>${ths}</tr></thead><tbody>${rowsHTML(s,e)}</tbody><tfoot>${last?totalsRow():''}</tfoot></table></div>
+<div class="sgw">${last?sigHTML():''}</div><div class="pend"></div></div>`;
+}
+
+function gpPageHTML(pi,tot,s,e,last){
+ const isComb=S.docType==='combine';
+ const title=isComb?'COMBINE GATE PASS':'GATE PASS';
+ const cg='<colgroup>'+S.widths.map((w,i)=>`<col data-c="${i}" style="width:${w}%">`).join('')+'</colgroup>';
+ const labels=['SL',E('cols.0.label'),E('cols.1.label'),'Challan Qty','UoM','Remarks'];
+ const ths=labels.map((l,i)=>`<th><span class="cell-wrap">${i===0?'<div class="ctlin l"><input type="checkbox" class="sa" aria-label="Select all rows" title="Select all rows"></div>':''}${l}<span class="rz" data-c="${i}" title="Drag to resize column"></span></span></th>`).join('');
+ const leftMeta=isComb?`
+  <table class="gp-meta"><colgroup><col style="width:34mm"><col></colgroup>
+   <tr><td class="lbl">Gate Pass No:</td><td><b>${H('gatePassNo')}</b></td></tr>
+   <tr><td class="lbl">Combine Gate<br>Pass No:</td><td><b>${H('combineGatePassNo')}</b></td></tr>
+   <tr><td class="lbl">Customer:</td><td><b>${H('billName')}</b></td></tr>
+   <tr><td class="lbl">Delivery Factory:</td><td>${H('billAddr')}</td></tr>
+  </table>`:`
+  <table class="gp-meta"><colgroup><col style="width:32mm"><col></colgroup>
+   <tr><td class="lbl">Gate Pass No:</td><td><b>${H('gatePassNo')}</b></td></tr>
+   <tr><td class="lbl">Customer:</td><td><b>${H('billName')}</b></td></tr>
+   <tr><td class="lbl">Delivery Factory:</td><td>${H('billAddr')}</td></tr>
+  </table>`;
+ const rightMeta=`
+  <table class="gp-meta"><colgroup><col style="width:18mm"><col></colgroup>
+   <tr><td class="lbl">Date:</td><td><b>${H('date')}</b></td></tr>
+   <tr><td class="lbl">Job No:</td><td>${H('job')}</td></tr>
+   <tr><td class="lbl">Buyer:</td><td>${H('buyer')}</td></tr>
+  </table>`;
+ return`<div class="page">
+  <div class="gp-head">
+   <div class="gp-left">
+    ${brandBlock()}
+    ${leftMeta}
+   </div>
+   <div class="gp-right">
+    <div class="gp-ttl">${title}</div>
+    <div class="gp-bc-wrap"><svg class="bc gp-bc"></svg></div>
+    ${tot>1?`<div class="gp-pg">Page ${pi+1} of ${tot}</div>`:''}
+    ${rightMeta}
+   </div>
+  </div>
+  <table class="main gp-main">${cg}<thead><tr>${ths}</tr></thead><tbody>${rowsHTML(s,e)}</tbody><tfoot>${last?totalsRow():''}</tfoot></table>
+  ${last?`<table class="gp-drv"><colgroup><col style="width:45%"><col style="width:55%"></colgroup>
+   <tr><td><b>Delivery Man:</b> ${H('deliveryMan')}</td><td><b>Delivery Man Mobile No.:</b> ${H('deliveryManMobile')}</td></tr>
+   <tr><td><b>Name:</b> ${H('name')}</td><td><b>Mobile No.:</b> ${H('mobile')}</td></tr>
+   <tr><td colspan="2"><b>Vehicle No:</b> ${H('vehicle')}</td></tr>
+  </table>`:''}
+  <div class="sgw">${last?sigHTML():''}</div>
+  <div class="pend"></div>
+ </div>`;
+}
+
+function rowsHTML(s,e){let o='';for(let i=s;i<e;i++)o+=rowHTML(i);return o}
+function rowHTML(x){
+ const sel=SEL.has(x);
+ const leftCtl=`<div class="ctlin l"><input type="checkbox" class="rc" data-r="${x}" ${sel?'checked':''} aria-label="Select row ${x+1}"></div>`;
+ const rightCtl=`<div class="ctlin r"><button class="mini" data-act="ins" data-r="${x}" title="Insert row below">＋</button><button class="mini" data-act="dup" data-r="${x}" title="Duplicate row">⧉</button><button class="mini dg" data-act="del" data-r="${x}" title="Delete row">×</button></div>`;
+ if(S.docType==='gatepass'||S.docType==='combine'){
+  return`<tr data-r="${x}" class="${sel?'sel':''}"><td class="c"><span class="cell-wrap">${leftCtl}${x+1}</span></td><td>${E(`rows.${x}.k.1`)}</td><td class="c">${E(`rows.${x}.k.2`)}</td><td class="n">${E(`rows.${x}.challanQTY`,'q')}</td><td class="c">${E(`rows.${x}.unit`)}</td><td><span class="cell-wrap">${E(`rows.${x}.remarks`)}${rightCtl}</span></td></tr>`;
+ }
+ return`<tr data-r="${x}" class="${sel?'sel':''}"><td class="c"><span class="cell-wrap">${leftCtl}${x+1}</span></td>${S.cols.map(c=>`<td>${E(`rows.${x}.k.${c.i}`)}</td>`).join('')}<td class="n">${E(`rows.${x}.orderQty`,'q')}</td><td class="n">${E(`rows.${x}.challanQTY`,'q')}</td><td class="c">${E(`rows.${x}.unit`)}</td><td><span class="cell-wrap">${E(`rows.${x}.remarks`)}${rightCtl}</span></td></tr>`;
+}
+function totalsRow(){
+ const addBtn=`<div class="ctlin l"><button class="mini addr" data-act="add" title="Add row at end">＋ Row</button></div>`;
+ if(S.docType==='gatepass'||S.docType==='combine'){
+  return`<tr class="tot gp-tot">
+    <td colspan="2"><span class="cell-wrap">${addBtn}</span></td>
+    <td style="text-align:right">Total:<br>${H('pack')}</td>
+    <td class="n tc" style="vertical-align:middle"></td>
+    <td></td>
+    <td></td>
+   </tr>
+   <tr class="gp-wt">
+    <td colspan="2">Gross Weight: ${H('gross')}</td>
+    <td colspan="4">Net Weight: ${H('net')}</td>
+   </tr>`;
+ }
+ return`<tr class="tot"><td class="c"><span class="cell-wrap">${addBtn}Total</span></td>${S.cols.map(()=>'<td></td>').join('')}<td class="n to"></td><td class="n tc"></td><td></td><td style="font-weight:400">${H('pack')}</td></tr>`;
+}
+function sigHTML(){
+ if(S.docType==='gatepass'||S.docType==='combine'){
+  return`<div class="gp-sg-wrap"><div class="gp-sg">${S.appr.map((a,i)=>`<div class="gp-ap">${a.sig?`<img class="sig" alt="Signature" src="${esc(a.sig)}" onerror="this.style.visibility='hidden'">`:'<div class="sp"></div>'}<h4>${E(`appr.${i}.label`)}</h4><div class="nm">${E(`appr.${i}.name`)}</div><div class="dt">${E(`appr.${i}.date`)}</div></div>`).join('')}</div><div class="gp-foot-note">${H('footNote')}</div></div>`;
+ }
+ return`<div class="sg">${S.appr.map((a,i)=>`<div class="ap"><h4>${E(`appr.${i}.label`)}</h4>${a.sig?`<img class="sig" alt="Signature" src="${esc(a.sig)}" onerror="this.style.visibility='hidden'">`:'<div class="sp"></div>'}<div class="nm">${E(`appr.${i}.name`)}</div><div class="dt">${E(`appr.${i}.date`)}</div></div>`).join('')}<div class="ce">Customer/Applicant Certification<br>Above goods are acknowledged and received in good condition of package<br>and quantity as per challan<div style="margin-top:calc(4mm * var(--pad));font-weight:700;font-size:calc(7pt * var(--fs))">Receiver Name & Signature Date & Seal</div></div></div>`;
+}
+function logoFail(i){
+ i.style.display='none';
+ if(S&&!S.head.logoText){S.head.logoText=getCompanyProfile(getActiveCoId()).name;const el=document.querySelector('[data-p="head.logoText"]');if(el)el.textContent=S.head.logoText;}
+ if(!window._lf){window._lf=1;toast('External logo URL blocked/expired — using company name text.','err')}
+}
+function pickLogo(){if(!S)return;$('logoInp').click()}
+function logoFile(i){const f=i.files[0];i.value='';if(!f||!S)return;if(!f.type.startsWith('image/'))return toast('Please choose a valid image file.','err');
+ const r=new FileReader();r.onload=()=>{snap();S.head.logo=r.result;S.head.noLogo=false;render();toast('Logo image updated','ok')};r.readAsDataURL(f)}
+function clearLogoImg(){if(!S||S.head.noLogo)return;snap();S.head.logo='';S.head.noLogo=true;if(!S.head.logoText)S.head.logoText=getCompanyProfile(getActiveCoId()).name;render();toast('Logo image removed')}
+function clearLogoText(){if(!S||!clean(S.head.logoText))return;snap();S.head.logoText='';render();toast('Company name text removed')}
+function focusLogoText(){if(!S)return;if(!clean(S.head.logoText)){snap();S.head.logoText=getCompanyProfile(getActiveCoId()).name;render();}
+ const el=document.querySelector('[data-p="head.logoText"]');if(el){el.style.display='inline-block';el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}}
+
+/* ---------- layout / pagination ---------- */
+function measure(){const M=$('measure');M.innerHTML='';const LIM=(296-10)*PX,n=S.rows.length,parts=[];let i=0;
+ while(parts.length<n+3){const w=document.createElement('div');w.innerHTML=pageHTML(0,99,0,0,false);const pg=w.firstElementChild;M.appendChild(pg);
+  const tb=pg.querySelector('table.main tbody'),pe=pg.querySelector('.pend'),s=i;
+  while(i<n){tb.insertAdjacentHTML('beforeend',rowHTML(i));if(pe.offsetTop>LIM&&i>s){tb.lastElementChild.remove();break}i++}
+  if(i>=n){pg.querySelector('table.main tfoot').innerHTML=totalsRow();pg.querySelector('.sgw').innerHTML=sigHTML();
+   while(pe.offsetTop>LIM&&i>s+1){tb.lastElementChild.remove();i--}
+   parts.push([s,i]);if(i>=n)break}else parts.push([s,i]);
+  M.removeChild(pg)}
+ M.innerHTML='';return parts}
+function docPrimaryNo(){
+ if(!S)return'';
+ if(S.docType==='combine')return S.head.combineGatePassNo||S.head.gatePassNo||'Untitled Combine Gate Pass';
+ if(S.docType==='gatepass')return S.head.gatePassNo||'Untitled Gate Pass';
+ return S.head.challanNo||'Untitled Challan';
+}
+function render(parts){
+ applyScaleVars();
+ const has=!!S;$('empty').style.display=has?'none':'';$('doc').style.display=has?'':'none';btns();
+ if(!has){$('chip').textContent='No document loaded';return}
+ parts=parts||measure();CUR=parts;
+ const ae=document.activeElement,fp=ae&&ae.dataset&&ae.dataset.p;
+ $('doc').innerHTML=parts.map((p,i)=>pageHTML(i,parts.length,p[0],p[1],i===parts.length-1)).join('');
+ totals();barcodes();selUI();
+ $('chip').textContent=`${docLabel(S.docType)}: ${docPrimaryNo()} · ${parts.length} page${parts.length>1?'s':''} · ${S.rows.length} row${S.rows.length===1?'':'s'}`;
+ if(fp){const el=document.querySelector(`[data-p="${fp}"]`);if(el){el.focus();const r=document.createRange();r.selectNodeContents(el);r.collapse(false);const s=getSelection();s.removeAllRanges();s.addRange(r)}}}
+function relayout(){if(!S)return;applyScaleVars();const p=measure();if(JSON.stringify(p)!==JSON.stringify(CUR))render(p)}
+function totals(){if(!S)return;const s=k=>S.rows.reduce((a,r)=>a+num(r[k]),0);document.querySelectorAll('.to').forEach(e=>e.textContent=fnum(s('orderQty')));document.querySelectorAll('.tc').forEach(e=>e.textContent=fnum(s('challanQTY')))}
+function barcodes(){
+ document.querySelectorAll('svg.bc').forEach(s=>{
+  s.innerHTML='';
+  const v=S.docType==='combine'?(S.head.combineGatePassNo||S.head.gatePassNo):S.docType==='gatepass'?S.head.gatePassNo:S.head.challanNo;
+  if(!v||typeof JsBarcode==='undefined')return;
+  try{
+   const isGp=S.docType!=='challan';
+   JsBarcode(s,v,{format:'CODE128',height:34,width:isGp?1.28:1.1,margin:0,displayValue:true,fontSize:isGp?13:16,font:'Roboto, Arial, sans-serif',fontOptions:'bold',textMargin:3});
+   s.setAttribute('viewBox','0 0 '+parseFloat(s.getAttribute('width'))+' '+parseFloat(s.getAttribute('height')));
+   s.removeAttribute('width');s.removeAttribute('height');
+  }catch(e){}
+ });
+}
+function applyZoom(){const av=document.documentElement.clientWidth,z=Math.max(.3,av*zoomPct/100/(210*PX));$('doc').style.zoom=z;$('zl').textContent=zoomPct+'%';if(PDFDOC&&$('viewPdf').classList.contains('on')){clearTimeout(pdfTimer);pdfTimer=setTimeout(renderPdfPages,250)}}
+function zoomBy(d){zoomPct=d?Math.min(100,Math.max(40,zoomPct+d)):80;applyZoom()}
+addEventListener('resize',applyZoom);
+
+/* ---------- editing events ---------- */
+document.addEventListener('focusin',e=>{const el=e.target.closest&&e.target.closest('.ed');if(!el||!S)return;ES=JSON.stringify(S);const p=el.dataset.p,v=getP(p);if(/\]\(https?:|https?:\/\//.test(v))el.textContent=v});
+document.addEventListener('input',e=>{const el=e.target.closest&&e.target.closest('.ed');if(!el||!S)return;const p=el.dataset.p,v=el.textContent.replace(/\u00a0/g,' ').replace(/[\r\n]+/g,' ');el.dataset.dirty=1;setP(p,v);
+ document.querySelectorAll(`[data-p="${p}"]`).forEach(x=>{if(x!==el)x.innerHTML=fmt(v)});if(el.classList.contains('q'))totals();if(['head.challanNo','head.gatePassNo','head.combineGatePassNo'].includes(p)){barcodes();$('chip').textContent=$('chip').textContent.replace(/^.*?(?= ·)/,`${docLabel(S.docType)}: ${docPrimaryNo()}`)};if(p==='head.logoText')btns()});
+document.addEventListener('focusout',e=>{const el=e.target.closest&&e.target.closest('.ed');if(!el||!S)return;const p=el.dataset.p;if(el.dataset.dirty){delete el.dataset.dirty;if(ES){HIST.push(ES);if(HIST.length>100)HIST.shift();REDO=[]}setP(p,clean(getP(p)))}ES=null;el.innerHTML=fmt(getP(p));btns();setTimeout(relayout,0)});
+document.addEventListener('keydown',e=>{const el=e.target.closest&&e.target.closest('.ed');if(el&&(e.key==='Enter'||e.key==='Escape')){e.preventDefault();el.blur();return}
+ if(!el&&(e.ctrlKey||e.metaKey)&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){const k=e.key.toLowerCase();if(k==='z'&&!e.shiftKey){e.preventDefault();undo()}else if(k==='y'||(k==='z'&&e.shiftKey)){e.preventDefault();redo()}}});
+document.addEventListener('paste',e=>{if(e.target.isContentEditable){e.preventDefault();document.execCommand('insertText',false,(e.clipboardData.getData('text/plain')||'').replace(/\s*[\r\n]+\s*/g,' '))}});
+document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('a.lk');if(a&&!(e.ctrlKey||e.metaKey)){e.preventDefault()}else if(a){e.preventDefault();window.open(a.href,'_blank','noopener')}
+ const b=e.target.closest&&e.target.closest('[data-act]');if(!b)return;const r=+b.dataset.r,act=b.dataset.act;if(act==='ins')insRow(r+1);else if(act==='dup')dupRows([r]);else if(act==='del')delRows([r]);else if(act==='add')addRow()});
+document.addEventListener('change',e=>{const t=e.target;if(t.classList.contains('rc')){t.checked?SEL.add(+t.dataset.r):SEL.delete(+t.dataset.r);selUI()}else if(t.classList.contains('sa')){SEL.clear();if(t.checked)S.rows.forEach((_,i)=>SEL.add(i));selUI()}});
+document.addEventListener('selectionchange',()=>{const s=getSelection();if(!s.rangeCount||!S)return;const r=s.getRangeAt(0),n=r.startContainer,el=(n.nodeType===1?n:n.parentElement)?.closest?.('.ed');if(!el)return;
+ const q=document.createRange();q.selectNodeContents(el);q.setEnd(r.startContainer,r.startOffset);const st=q.toString().length;lastField={p:el.dataset.p,start:st,end:st+r.toString().length}});
+document.addEventListener('pointerdown',e=>{const h=e.target.closest&&e.target.closest('.rz');if(!h||!S)return;e.preventDefault();const c=+h.dataset.c,n=S.widths.length,other=c<n-1?c+1:c-1,sign=c<n-1?1:-1,tbl=h.closest('table'),W=tbl.getBoundingClientRect().width,x0=e.clientX,w0=[...S.widths],before=JSON.stringify(S);h.classList.add('on');h.setPointerCapture(e.pointerId);
+ const mv=ev=>{let d=(ev.clientX-x0)/W*100*sign;d=Math.max(-(w0[c]-3),Math.min(w0[other]-3,d));S.widths[c]=+(w0[c]+d).toFixed(3);S.widths[other]=+(w0[other]-d).toFixed(3);document.querySelectorAll(`col[data-c="${c}"]`).forEach(x=>x.style.width=S.widths[c]+'%');document.querySelectorAll(`col[data-c="${other}"]`).forEach(x=>x.style.width=S.widths[other]+'%')};
+ const up=()=>{h.removeEventListener('pointermove',mv);h.removeEventListener('pointerup',up);h.classList.remove('on');if(JSON.stringify(S.widths)!==JSON.stringify(w0)){HIST.push(before.replace(/"widths":\[[^\]]*\]/,'"widths":'+JSON.stringify(w0)));REDO=[];btns();relayout()}};
+ h.addEventListener('pointermove',mv);h.addEventListener('pointerup',up)});
+function resetWidths(){if(!S)return;snap();S.widths=defWidths(S.cols,S.docType);render();toast('Column widths reset')}
+
+/* ---------- rows ---------- */
+function selUI(){document.querySelectorAll('tr[data-r]').forEach(tr=>{const on=SEL.has(+tr.dataset.r);tr.classList.toggle('sel',on);const c=tr.querySelector('.rc');if(c)c.checked=on});
+ document.querySelectorAll('.sa').forEach(c=>{const n=S?S.rows.length:0;c.checked=n>0&&SEL.size===n;c.indeterminate=SEL.size>0&&SEL.size<n});btns()}
+function clearSel(){SEL.clear();selUI()}
+function afterRows(){SEL.clear();const y=scrollY;render();scrollTo(0,y)}
+function addRow(){if(!S)return;snap();const defU=S.docType==='challan'?'PC':'cone';S.rows.push(blankRow(S.cols,S.docType));if(S.rows.length>1)S.rows[S.rows.length-1].unit=S.rows[S.rows.length-2].unit||defU;afterRows()}
+function insRow(i){snap();const defU=S.docType==='challan'?'PC':'cone';const r=blankRow(S.cols,S.docType);r.unit=S.rows[i-1]?.unit||defU;S.rows.splice(i,0,r);afterRows()}
+function dupRows(ix){snap();[...ix].sort((a,b)=>b-a).forEach(i=>S.rows.splice(i+1,0,JSON.parse(JSON.stringify(S.rows[i]))));afterRows();toast(ix.length+' row(s) duplicated')}
+function delRows(ix){snap();[...ix].sort((a,b)=>b-a).forEach(i=>S.rows.splice(i,1));afterRows();toast(ix.length+' row(s) deleted — Undo is available')}
+function dupSel(){if(SEL.size)dupRows([...SEL])}function delSel(){if(SEL.size)delRows([...SEL])}
+
+/* ---------- tabs ---------- */
+function showTab(t){$('viewC').style.display=t==='c'?'':'none';$('viewPdf').classList.toggle('on',t==='p');$('tabC').classList.toggle('on',t==='c');$('tabP').classList.toggle('on',t==='p');if(t==='p')renderPdfPages();else applyZoom()}
+
+/* ---------- import ---------- */
+function load(j,base,src){const s=parse(j,base);if(!s)return false;window._lf=0;snap();S=s;SEL.clear();render();return true}
+function jsonErr(t,e){let m=e.message,p=m.match(/position (\d+)/);if(p){const n=+p[1],b=t.slice(0,n).split('\n');m+=` (line ${b.length}, column ${b[b.length-1].length+1})`}return m}
+function openImport(){$('impErr').hidden=true;$('dImport').showModal()}
+function importTa(){const t=$('ta').value.trim(),er=$('impErr');er.hidden=false;if(!t){er.textContent='Paste a JSON payload or choose a file first.';return}
+ let j;try{j=JSON.parse(t.replace(/^\uFEFF/,''))}catch(e){er.textContent='Invalid JSON: '+jsonErr(t,e)+'.\nCheck for missing commas or quotes, trailing commas, or text copied around the JSON.';return}
+ if(!load(j)){er.textContent='The JSON is valid, but no Delivery Challan, Gate Pass, or Combine Gate Pass data was found. Top-level keys found: '+(j&&typeof j==='object'?Object.keys(j).slice(0,12).join(', ')||'(none)':typeof j);return}
+ er.hidden=true;$('dImport').close();toast(`${docLabel(S.docType)} imported — click any field to edit.`,'ok')}
+function fileToTa(i){const f=i.files[0];if(!f)return;f.text().then(t=>{$('ta').value=t;$('impErr').hidden=true;toast(f.name+' loaded into the box — press Validate & import.')});i.value=''}
+function jsonFile(i){const f=i.files[0];i.value='';if(!f)return;f.text().then(t=>{let j;try{j=JSON.parse(t.replace(/^\uFEFF/,''))}catch(e){showMsg('Invalid JSON file',`<p>${esc(f.name)} could not be parsed.</p><div class="st err">${esc(jsonErr(t,e))}</div>`);return}
+ if(load(j))toast(`${f.name} imported (${docLabel(S.docType)})`,'ok');else showMsg('No document data found',`<p>${esc(f.name)} is valid JSON but contains no recognisable Challan, Gate Pass, or Combine Gate Pass data.</p>`)})}
+
+/* ---------- API ---------- */
+function tokUI(){let s=false;try{s=!!localStorage.getItem(TOKEN_KEY)}catch(e){}$('tokSt').textContent=s?'A token is saved in this browser.':'No token saved.';$('remTok').checked=s;$('bTok').textContent=s?'🔑 Token ✓ saved':'🔑 Token'}
+function remChg(){if($('remTok').checked){if($('apiTok').value.trim())saveTok();else{apiSt('Paste a token first, then tick this box.','err');$('remTok').checked=false}}else clearTok()}
+function jwtInfo(t){try{const p=JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')));if(p.exp){const d=new Date(p.exp*1000);return(d<new Date()?'EXPIRED on ':'valid until ')+d.toLocaleString()}}catch(e){}return''}
+function openApi(){try{const o=JSON.parse(localStorage.getItem(API_KEY)||'null');if(o&&!$('apiUrl').value){$('apiUrl').value=o.url;$('apiMethod').value=o.method}}catch(e){}
+ try{const t=localStorage.getItem(TOKEN_KEY);if(t&&!$('apiTok').value)$('apiTok').value=t}catch(e){}tokUI();$('dApi').showModal()}
+function apiSt(m,c=''){const e=$('apiSt');e.className='st '+c;e.textContent=m}
+function saveTok(){const t=$('apiTok').value.trim();if(!t){apiSt('Enter a token first, then press Save.','err');return}try{localStorage.setItem(TOKEN_KEY,t);tokUI();apiSt('Token saved in this browser profile. Use “Clear saved token” to remove it.','ok')}catch(e){apiSt('The browser blocked saving ('+e.message+'). The token will only be used for this session.','err')}}
+function clearTok(){try{localStorage.removeItem(TOKEN_KEY)}catch(e){}$('apiTok').value='';tokUI();apiSt('Saved token removed from this browser.','ok')}
+function clearApi(){['apiUrl','apiTok','apiBody'].forEach(i=>$(i).value='');$('apiMethod').value='GET';apiSt('Fields cleared. Saved token (if any) is unchanged.')}
+async function fetchApi(){
+ let raw=$('apiUrl').value.trim(),method=$('apiMethod').value,tok=$('apiTok').value.trim();const body=$('apiBody').value.trim();let tplRaw=raw;
+ if(!raw)return apiSt('Enter the endpoint URL first.','err');
+ try{const ru=new URL(raw);if(ru.hash){const q=new URLSearchParams(ru.hash.split('?')[1]||''),id=q.get('DeliveryChallanID')||q.get('GatePassID')||q.get('CombineGatePassID')||q.get('id'),t=q.get('t')||q.get('token');if(t){tok=t;$('apiTok').value=t}if(id)window.lastId=id;const o=JSON.parse(localStorage.getItem(API_KEY)||'null');if(o&&id){raw=tplRaw=o.url;method=o.method;$('apiUrl').value=raw;$('apiMethod').value=method}}}catch(e){}
+ let u;try{u=new URL(raw.replace(/\{id\}/gi,()=>encodeURIComponent(window.lastId||'')))}catch(e){return apiSt('That is not a valid absolute URL. Include https:// at the start.','err')}
+ if(!/^https?:$/.test(u.protocol))return apiSt('Only http:// and https:// endpoints are supported.','err');
+ if(u.hash){const q=new URLSearchParams((u.hash.split('?')[1]||'')),id=q.get('DeliveryChallanID')||q.get('GatePassID')||q.get('CombineGatePassID')||q.get('id'),t=q.get('t')||q.get('token');let m='That is a web page address, not a data API. Browsers never send the part after “#” to a server.';
+  if(id||t){if(t){$('apiTok').value=t;m+='\n\n✔ Token picked up from the link and filled in'+(jwtInfo(t)?' ('+jwtInfo(t)+')':'')+'.'}if(id){window.lastId=id;m+='\n✔ ID found: '+id+' (use {id} in the URL below to insert it automatically).'}}
+  return apiSt(m,'err')}
+ let note='';if(body){try{JSON.parse(body)}catch(e){return apiSt('The request body is not valid JSON: '+e.message,'err')}if(method==='GET'){note=' (request body ignored for GET)'}}
+ if(/\{id\}/i.test(raw)&&!window.lastId)return apiSt('The URL contains {id} but no ID is known yet.','err');
+ const h={Accept:'application/json'};if($('remTok').checked&&tok)try{localStorage.setItem(TOKEN_KEY,tok)}catch(e){}if(tok)h.Authorization=/^Bearer\s/i.test(tok)?tok:'Bearer '+tok;const o={method,headers:h};if(body&&method!=='GET'){h['Content-Type']='application/json';o.body=body}
+ const ac=new AbortController(),to=setTimeout(()=>ac.abort(),30000);o.signal=ac.signal;$('apiGo').disabled=true;apiSt('Connecting…'+note);
+ try{const r=await fetch(u.href,o);clearTimeout(to);const text=await r.text();
+  if(!r.ok){const al=r.headers.get('Allow');let m=`The server answered HTTP ${r.status} ${r.statusText}.`;
+   if(r.status===401)m+=' Authentication is required or the token is invalid/expired.';else if(r.status===403)m+=' The token is valid but not permitted to read this resource.';else if(r.status===404)m+=' The endpoint or record was not found.';
+   else if(r.status===405||r.status===501)m+=` This endpoint does not accept ${method}.`+(al?` It allows: ${al}.`:'');else if(r.status>=500)m+=' The server had an internal problem.';
+   return apiSt(m,'err')}
+  const ct=r.headers.get('content-type')||'';let j;try{j=JSON.parse(text.replace(/^\uFEFF/,''))}catch(e){return apiSt(`The response is not JSON (content-type: ${ct||'unknown'}).`,'err')}
+  if(!load(j,u.href))return apiSt('JSON was received, but no Delivery Challan, Gate Pass, or Combine Gate Pass data was found. Top-level keys: '+(j&&typeof j==='object'?Object.keys(j).slice(0,12).join(', ')||'(none)':typeof j),'err');
+  if($('remApi').checked&&/\{id\}/i.test(tplRaw))try{localStorage.setItem(API_KEY,JSON.stringify({url:tplRaw,method}))}catch(e){}
+  $('dApi').close();toast(`${docLabel(S.docType)} loaded from API`,'ok')
+ }catch(e){clearTimeout(to);if(e.name==='AbortError')apiSt('The request timed out after 30 seconds.','err');
+  else apiSt('The browser could not complete the request ('+e.message+'). Likely CORS or network issue.','err')}
+ finally{$('apiGo').disabled=false}}
+
+/* ---------- find & replace ---------- */
+function allTargets(){const t=[],add=(p,label,kind,r)=>t.push({p,label,kind,r});
+ Object.keys(S.head).filter(k=>k!=='logo'&&k!=='coId'&&k!=='noLogo'&&k!=='link').forEach(k=>add('head.'+k,HL[k]||k,'head'));
+ S.appr.forEach((a,i)=>['label','name','date'].forEach(f=>add(`appr.${i}.${f}`,`Approval ${i+1} ${f}`,'head')));
+ S.cols.forEach((c,i)=>add(`cols.${i}.label`,'Column heading','table',-1));
+ S.rows.forEach((r,x)=>{
+  S.cols.forEach((c,i)=>add(`rows.${x}.k.${c.i}`,`Row ${x+1} · ${c.label}`,'table',x,'c'+i));
+  const extra=S.docType==='challan'?[['orderQty','Order QTY'],['challanQTY','Challan QTY'],['unit','UOM'],['remarks','Remarks']]:[['challanQTY','Challan Qty'],['unit','UoM'],['remarks','Remarks']];
+  extra.forEach(([f,lb],i)=>add(`rows.${x}.${f}`,`Row ${x+1} · ${lb}`,'table',x,'c'+(S.cols.length+i)));
+ });return t}
+function openFind(){if(!S)return;
+ const extra=S.docType==='challan'?['Order QTY','Challan QTY','UOM','Remarks']:['Challan Qty','UoM','Remarks'];
+ $('fCol').innerHTML=[...S.cols.map(c=>c.label),...extra].map((l,i)=>`<option value="c${i}">${esc(l)}</option>`).join('');
+ $('fScope').querySelector('[value=sel]').disabled=!SEL.size;if(!SEL.size&&$('fScope').value==='sel')$('fScope').value='all';$('dFind').showModal();$('fFind').focus();findPrev()}
+function fRx(){const f=$('fFind').value;if(!f)return null;let s=f.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');if($('fWord').checked)s='(?<![\\w])'+s+'(?![\\w])';return new RegExp(s,$('fCase').checked?'g':'gi')}
+function fTargets(){const sc=$('fScope').value;return allTargets().filter(t=>sc==='all'||(sc==='head'&&t.kind==='head')||(sc==='table'&&t.kind==='table')||(sc==='sel'&&t.kind==='table'&&SEL.has(t.r))||(sc==='col'&&t.kind==='table'&&t.r>=0&&t.c===$('fCol').value))}
+function findPrev(){const rx=fRx(),st=$('fSt'),pv=$('fPrev');$('fGo').disabled=true;if(!rx){st.textContent='Type text to find.';pv.hidden=true;return}
+ let n=0,f=0;const L=[];fTargets().forEach(t=>{const v=getP(t.p),m=v.match(rx);if(m){n+=m.length;f++;if(L.length<8)L.push(`<div><b>${esc(t.label)}:</b> ${esc(v).replace(new RegExp(rx.source.replace(/&/g,'&'),rx.flags),x=>'<mark>'+x+'</mark>')}</div>`)}});
+ st.className='st'+(n?' ok':'');st.textContent=n?`${n} match${n>1?'es':''} in ${f} field${f>1?'s':''}.`:'No matches in this scope.';pv.hidden=!n;pv.innerHTML=L.join('')+(f>8?`<div>…and ${f-8} more field(s)</div>`:'');$('fGo').disabled=!n}
+function doReplace(){const rx=fRx();if(!rx)return;const w=$('fWith').value;let n=0;snap();fTargets().forEach(t=>{const v=getP(t.p);if(rx.test(v)){rx.lastIndex=0;n+=(v.match(rx)||[]).length;rx.lastIndex=0;setP(t.p,clean(v.replace(rx,()=>w)))}rx.lastIndex=0});
+ render();$('dFind').close();toast(`Replaced ${n} match${n>1?'es':''} — one Undo reverts all`,'ok')}
+
+/* ---------- link ---------- */
+function linkBtn(){openLink()}
+function linkLoad(){const u=$('lUrl').value.trim(),er=$('lErr');if(!u){er.hidden=false;er.textContent='Paste the address first.';return}$('dLink').close();$('apiUrl').value=u;openApi();fetchApi()}
+function tkMsg(m,c=''){const e=$('tkSt');e.className='st '+c;e.textContent=m}
+function tkTok(v){v=v.trim();const m=v.match(/[?&](?:t|token)=([^&\s]+)/);return m?decodeURIComponent(m[1]):v}
+function openTok(){let t='';try{t=localStorage.getItem(TOKEN_KEY)||''}catch(e){}$('tkIn').value=t;tkMsg(t?'A token is saved in this browser'+(jwtInfo(t)?' ('+jwtInfo(t)+')':'')+'.':'No token saved yet.');$('dTok').showModal();$('tkIn').focus()}
+function tkSave(){const v=tkTok($('tkIn').value);if(!v)return tkMsg('Paste a token first.','err');try{localStorage.setItem(TOKEN_KEY,v)}catch(e){return tkMsg('The browser blocked saving: '+e.message,'err')}$('tkIn').value=v;$('apiTok').value=v;tokUI();tkMsg('Saved in this browser'+(jwtInfo(v)?' ('+jwtInfo(v)+')':'')+'. The API dialog will use it automatically.','ok')}
+function tkClear(){try{localStorage.removeItem(TOKEN_KEY)}catch(e){}$('tkIn').value='';$('apiTok').value='';tokUI();tkMsg('Saved token removed from this browser.','ok')}
+function openLink(){const er=$('lErr'),tg=$('lTarget'),w=$('lWhere');er.hidden=true;$('lUrl').value='';$('lText').value='';
+ if(!S||!lastField){lastField=null;w.innerHTML='<option value="api">Load JSON data from API URL</option>';tg.className='st';tg.textContent='Click any text field on the document first to insert a link there, or use “Load data from this address”.';$('dLink').showModal();$('lUrl').focus();return}
+ w.innerHTML=`<option value="field">Selected field: ${esc(labelOf(lastField.p))}</option>`;w.value='field';linkHint();$('dLink').showModal();$('lUrl').focus()}
+function linkHint(){const f=$('lWhere').value==='field'&&lastField,tg=$('lTarget');tg.className='st';$('lText').value=f&&lastField.end>lastField.start?getP(lastField.p).slice(lastField.start,lastField.end):'';tg.textContent='The link goes into the field you last clicked.'}
+function labelOf(p){const a=p.split('.');if(a[0]==='head')return HL[a[1]]||a[1];if(a[0]==='rows'){const x=+a[1];return a[2]==='k'?`Row ${x+1} · ${S.cols.find(c=>c.i==a[3])?.label}`:`Row ${x+1} · ${a[2]}`}return p}
+function applyLink(){const er=$('lErr');er.hidden=false;if(!S||!lastField){er.textContent='Click any field on the document first, or press “Load data from this address”.';return}
+ const t=lastField;
+ let u=$('lUrl').value.trim();if(!/^https?:\/\//i.test(u)&&/^[\w-]+(\.[\w-]+)+/.test(u))u='https://'+u;let url;try{url=new URL(u);if(!/^https?:$/.test(url.protocol))throw 0}catch(e){er.textContent='Enter a valid http:// or https:// address.';return}
+ const txt=($('lText').value.trim()||url.href).replace(/[\[\]]/g,''),md=`[${txt}](${url.href.replace(/\)/g,'%29')})`,v=getP(t.p);snap();
+ const pre=v.slice(0,t.start),post=v.slice(t.end);setP(t.p,clean(pre+((pre&&!/\s$/.test(pre)&&t.end===t.start)?' ':'')+md+post));
+ render();$('dLink').close();
+ const el=document.querySelector(`[data-p="${t.p}"]`);if(el){el.classList.add('flash');el.scrollIntoView({block:'center'})}toast('Link inserted. Ctrl/⌘+click it to open.','ok')}
+
+/* ---------- print ---------- */
+function openPrint(){if(!S)return;if(document.activeElement)document.activeElement.blur();relayout();$('prSum').textContent=`This ${docLabel(S.docType)} has ${CUR.length} A4 page${CUR.length>1?'s':''} (${S.rows.length} rows) at ${S.fontScale||100}% content scale.`;$('dPrint').showModal()}
+addEventListener('beforeprint',()=>{if(document.activeElement)document.activeElement.blur();relayout()});
+
+/* ---------- PDF ---------- */
+const WORKER_URL='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js';
+if(window.pdfjsLib)pdfjsLib.GlobalWorkerOptions.workerSrc=WORKER_URL;
+async function pdfFile(i){const f=i.files[0];i.value='';if(!f)return;if(!window.pdfjsLib)return showMsg('PDF engine unavailable','<p>The PDF library could not be loaded (check your internet connection).</p>');
+ try{const buf=await f.arrayBuffer();PDFDOC=await pdfjsLib.getDocument({data:buf}).promise;PDFNAME=f.name}catch(e){return showMsg('PDF could not be opened',`<div class="st err">${esc(e.message||e)}</div>`)}
+ const d=await pdfLines(PDFDOC);PDFTEXT=d.chars>=30;
+ const b=$('pdfBar');b.classList.toggle('warn',!PDFTEXT);$('tabP').hidden=false;
+ $('pdfMsg').innerHTML=PDFTEXT?`<b>${esc(PDFNAME)}</b> · ${PDFDOC.numPages} page(s). Text was found and converted into editable fields automatically. <b>Extraction is approximate</b> — compare with these pages.`:`<b>${esc(PDFNAME)}</b> · ${PDFDOC.numPages} page(s). This PDF is scanned or image-only.`;
+ if(PDFTEXT){toast('Reading PDF and building editable document…');await extractPdf()}else showTab('p')}
+async function renderPdfPages(){if(!PDFDOC)return;const box=$('pdfPages'),tok=Symbol();box._t=tok;box.innerHTML='';const W=document.documentElement.clientWidth*zoomPct/100,dpr=Math.min(2,devicePixelRatio||1);
+ for(let p=1;p<=PDFDOC.numPages;p++){const pg=await PDFDOC.getPage(p),v0=pg.getViewport({scale:1}),sc=Math.min(W/v0.width,2.2),vp=pg.getViewport({scale:sc*dpr}),c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;c.style.width=vp.width/dpr+'px';c.style.height=vp.height/dpr+'px';if(box._t!==tok)return;box.appendChild(c);await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise}}
+function closePdf(){PDFDOC=null;$('pdfPages').innerHTML='';$('tabP').hidden=true;showTab('c')}
+async function pdfLines(doc){const pages=[];let chars=0;
+ for(let p=1;p<=doc.numPages;p++){const pg=await doc.getPage(p),vp=pg.getViewport({scale:1}),tc=await pg.getTextContent();
+  const its=tc.items.filter(t=>t.str&&t.str.trim()).map(t=>({s:t.str,x:t.transform[4],y:vp.height-t.transform[5],w:t.width}));chars+=its.reduce((a,t)=>a+t.s.trim().length,0);
+  its.sort((a,b)=>a.y-b.y||a.x-b.x);const lines=[];for(const t of its){let L=lines.find(l=>Math.abs(l.y-t.y)<2.5);if(!L){L={y:t.y,it:[]};lines.push(L)}L.it.push(t)}
+  lines.sort((a,b)=>a.y-b.y);lines.forEach(l=>{l.it.sort((a,b)=>a.x-b.x);l.seg=[];for(const t of l.it){const g=l.seg[l.seg.length-1];if(g&&t.x-(g.x+g.w)<4.5){g.s+=(t.x-(g.x+g.w)>.8?' ':'')+t.s;g.w=t.x+t.w-g.x}else l.seg.push({s:t.s,x:t.x,w:t.w})}l.seg.forEach(g=>g.s=clean(g.s))});
+  pages.push({lines,w:vp.width})}
+ return{pages,chars}}
+
+async function extractPdf(){
+ if(!PDFDOC||!PDFTEXT)return;
+ const{pages}=await pdfLines(PDFDOC);
+ const fullTxt=pages.flatMap(p=>p.lines.map(l=>l.seg.map(g=>g.s).join(' '))).join('\n');
+ const isCombine=/COMBINE\s+GATE\s+PASS/i.test(fullTxt)||/\bCGPN-/i.test(fullTxt);
+ const isGatePass=!isCombine&&(/\bGATE\s+PASS\b/i.test(fullTxt)||/\bGPN-/i.test(fullTxt));
+
+ if(isCombine||isGatePass){
+  const dt=isCombine?'combine':'gatepass';
+  const hd=blankHead();
+  if(/M\.?\s*M\.?\s*ENTERPRISE/i.test(fullTxt)){applyCompanyToHead(hd,'mm');if($('coSelect'))$('coSelect').value='mm';}
+  else if(/TEXAS/i.test(fullTxt)){applyCompanyToHead(hd,'texas');if($('coSelect'))$('coSelect').value='texas';}
+  let found=0;
+
+  const gpMatches=[...new Set((fullTxt.match(/\bGPN-\d+-\d+\b/g)||[]))];
+  if(gpMatches.length)hd.gatePassNo=gpMatches.join(', ');
+  const cgpMatch=fullTxt.match(/\bCGPN-\d+-\d+\b/);
+  if(cgpMatch)hd.combineGatePassNo=cgpMatch[0];
+
+  const dateM=fullTxt.match(/Date\s*:\s*(\d{2}\/\d{2}\/\d{4})/i)||fullTxt.match(/\b(\d{2}\/\d{2}\/\d{4})\b/);
+  if(dateM)hd.date=dateM[1];
+
+  const allCodes=fullTxt.match(/\b[A-Z]{2,5}-\d{4,}-\d{4}\b/g)||[];
+  const jobCode=allCodes.find(c=>!/^(GPN|CGPN|CLN)-/i.test(c));
+  if(jobCode)hd.job=jobCode;
+
+  const buyerM=fullTxt.match(/Buyer\s*:\s*([A-Za-z0-9 &.-]+)/i);
+  if(buyerM)hd.buyer=clean(buyerM[1]);
+
+  const L=pages[0].lines,leftMax=pages[0].w*0.58;
+  const custLineIdx=L.findIndex(l=>l.seg.some(g=>g.x<leftMax&&/^Customer\s*:?/i.test(g.s)));
+  if(custLineIdx>=0){
+   let cParts=[];
+   const sameC=L[custLineIdx].seg.filter(g=>g.x<leftMax&&!/^Customer\s*:?/i.test(g.s)).map(g=>g.s).join(' ');
+   if(sameC)cParts.push(sameC);
+   if(!cParts.length&&custLineIdx+1<L.length){
+    const nextC=L[custLineIdx+1].seg.filter(g=>g.x<leftMax&&!/^(Delivery|Factory|CGPN-|GPN-)/i.test(g.s)).map(g=>g.s).join(' ');
+    if(nextC)cParts.push(nextC);
+   }
+   hd.billName=clean(cParts.join(' '));
+  }
+
+  const fIdx=L.findIndex(l=>l.seg.some(g=>g.x<leftMax&&/Factory\s*:?/i.test(g.s)));
+  if(fIdx>=0){
+   let addrParts=[];
+   const sameF=L[fIdx].seg.filter(g=>g.x<leftMax&&!/^(Delivery|Factory\s*:?)$/i.test(g.s)).map(g=>g.s).join(' ');
+   if(sameF)addrParts.push(sameF);
+   for(let k=fIdx+1;k<Math.min(L.length,fIdx+4);k++){
+    const rowTxt=L[k].seg.filter(g=>g.x<leftMax).map(g=>g.s).join(' ');
+    if(/^(SL|Item|Challan|Date|Job|Buyer|Delivery\s*Man)/i.test(rowTxt))break;
+    if(rowTxt)addrParts.push(rowTxt);
+   }
+   hd.billAddr=clean(addrParts.join(' '));
+  }
+
+  const dmM=fullTxt.match(/Delivery\s*Man\s*:\s*([^\n\r]*?)(?=Delivery\s*Man\s*Mobile|Name\s*:|$)/i);
+  if(dmM)hd.deliveryMan=clean(dmM[1]);
+  const dmmM=fullTxt.match(/Delivery\s*Man\s*Mobile\s*No\.?\s*:\s*([^\n\r]*?)(?=Name\s*:|Mobile|$)/i);
+  if(dmmM)hd.deliveryManMobile=clean(dmmM[1]);
+  const drvM=fullTxt.match(/\bName\s*:\s*([^\n\r]*?)(?=Mobile\s*No|Vehicle|$)/i);
+  if(drvM)hd.name=clean(drvM[1]);
+  const mobM=fullTxt.match(/\bMobile\s*No\.?\s*:\s*([^\n\r]*?)(?=Vehicle|$)/i);
+  if(mobM)hd.mobile=clean(mobM[1]);
+  const vehM=fullTxt.match(/Vehicle\s*No\s*:\s*([^\n\r]*?)(?=Prepared|Delivery\s*By|$)/i);
+  if(vehM)hd.vehicle=clean(vehM[1]);
+
+  const gwM=fullTxt.match(/Gross\s*Weight\s*:\s*([^\n\r\s]+)/i);if(gwM)hd.gross=clean(gwM[1]);
+  const nwM=fullTxt.match(/Net\s*Weight\s*:\s*([^\n\r\s]+)/i);if(nwM)hd.net=clean(nwM[1]);
+  const bxM=fullTxt.match(/(Box\s*:\s*\d+\s*[A-Za-z]*)/i);if(bxM)hd.pack=clean(bxM[1]);
+
+  Object.keys(hd).forEach(k=>{if(hd[k])found++});
+
+  const rows=[];
+  for(const pg of pages){
+   const hdrLine=pg.lines.find(l=>l.seg.some(g=>/Challan\s*No/i.test(g.s)));
+   const cChallan=hdrLine?.seg.find(g=>/Challan\s*No/i.test(g.s));
+   const cQty=hdrLine?.seg.find(g=>/Challan\s*Qty/i.test(g.s));
+   const cUom=hdrLine?.seg.find(g=>/UoM/i.test(g.s));
+   const cRem=hdrLine?.seg.find(g=>/Remarks/i.test(g.s));
+
+   for(let i=0;i<pg.lines.length;i++){
+    const l=pg.lines[i];
+    const chSeg=l.seg.find(g=>/^CLN-\d+-\d+$/i.test(g.s));
+    if(!chSeg)continue;
+    let item='',qty='',uom='',rem='';
+    const chX=cChallan?cChallan.x:chSeg.x;
+    l.seg.forEach(g=>{
+     if(g===chSeg)return;
+     if(/^\d+$/.test(g.s)&&g.x<chX*0.3)return;
+     if(g.x<chX-8)item+=(item?' ':'')+g.s;
+     else if(cUom&&g.x>=cUom.x-15&&(!cRem||g.x<cRem.x-10))uom+=(uom?' ':'')+g.s;
+     else if(cRem&&g.x>=cRem.x-10)rem+=(rem?' ':'')+g.s;
+     else if((cQty&&g.x>=cQty.x-25)||/^[\d,.]+$/.test(g.s))qty+=(qty?' ':'')+g.s;
+     else if(/^[a-zA-Z]+$/.test(g.s)&&!uom)uom=g.s;
+    });
+    if(!item&&i>0){
+     const prevSegs=pg.lines[i-1].seg.filter(g=>g.x<chX-8&&!/^(SL|Item|Gate|Customer|Delivery|Factory)$/i.test(g.s)&&!/^\d+$/.test(g.s));
+     if(prevSegs.length)item=prevSegs.map(g=>g.s).join(' ');
+    }
+    rows.push({k:{1:clean(item),2:clean(chSeg.s)},orderQty:'',challanQTY:clean(qty),unit:clean(uom||'cone'),remarks:clean(rem)});
+   }
+  }
+
+  const appr=[];
+  const prepNameM=fullTxt.match(/Prepared\s*By[\s\S]{0,80}?([A-Z]{2,}(?:\s+[A-Z]{2,})+)\s*(\d{2}\/\d{2}\/\d{4}\s+\d{2}:\d{2}:\d{2}\s*[AP]M)?/);
+  appr.push({label:'Prepared By',sig:'',name:prepNameM?clean(prepNameM[1]):'',date:prepNameM&&prepNameM[2]?clean(prepNameM[2]):''});
+  appr.push({label:'Delivery By',sig:'',name:'',date:''});
+
+  const cols=[{i:1,label:'Item'},{i:2,label:'Challan No'}];
+  if(!rows.length)rows.push(blankRow(cols,dt));
+  snap();S=finalize({docType:dt,cols,head:hd,appr,rows});SEL.clear();showTab('c');render();
+  showNote(`Extracted ${docLabel(dt)} from ${PDFNAME}: ${rows.length} row(s) and ${found} header field(s). Click any field to edit.`);
+  toast(`PDF converted to editable ${docLabel(dt)}`,'ok');
+  return;
+ }
+
+ // Delivery Challan PDF extraction
+ const hd=blankHead(),mid=pages[0].w/2;let found=0;
+ if(/M\.?\s*M\.?\s*ENTERPRISE/i.test(fullTxt)){applyCompanyToHead(hd,'mm');if($('coSelect'))$('coSelect').value='mm';}
+ else if(/TEXAS/i.test(fullTxt)){applyCompanyToHead(hd,'texas');if($('coSelect'))$('coSelect').value='texas';}
+ const segs=pages[0].lines.flatMap(l=>l.seg.map((g,i)=>({...g,l,i})));
+ const F={challanNo:/^Challan No\s*:\s*(.*)$/i,date:/^Date\s*:\s*(.*)$/i,wo:/^Work Order No\s*:\s*(.*)$/i,job:/^Job Bag No\s*:\s*(.*)$/i,mkt:/^Marketing\s*:\s*(.*)$/i,cs:/^CS Name\s*:\s*(.*)$/i,buyer:/^Buyer\s*:\s*(.*)$/i,brand:/^Brand\s*:\s*(.*)$/i,po:/^Customer PO\s*:\s*(.*)$/i,ref:/^Customer Ref No\s*:\s*(.*)$/i,net:/^Net Weight\s*:\s*(.*)$/i,gross:/^Gross Weight\s*:\s*(.*)$/i,name:/^Name\s*:\s*(.*)$/i,mobile:/^Mobile No\.?\s*:\s*(.*)$/i,vehicle:/^Vehicle No\s*:\s*(.*)$/i,contact:/Contact Person\s*:\s*(.*)$/i,email:/E-?mail\s*:\s*(.*)$/i};
+ for(const k in F){for(const g of segs){const m=g.s.match(F[k]);if(m){let v=m[1];if(!v&&/:$/.test(g.s)){const nx=g.l.seg[g.i+1];if(nx)v=nx.s}if(v)hd[k]=clean(v);if(hd[k])found++;break}}}
+ const block=(re)=>{const L=pages[0].lines,s=L.findIndex(l=>l.seg.some(g=>re.test(g.s)));if(s<0)return[];const o=[];for(let i=s+1;i<L.length&&o.length<6;i++){const g=L[i].seg.filter(x=>x.x<mid-5&&x.x<mid);if(!g.length)continue;const t=g.map(x=>x.s).join(' ');if(/^(Contact Person|Net Weight|Name\s*:|Delivery Address|Vehicle)/i.test(t))break;o.push(t)}return o};
+ const bl=block(/^Invoice Address/i),sh=block(/^Delivery Address/i);hd.billName=bl[0]||'';hd.billAddr=bl.slice(1).join(' ');hd.shipName=sh[0]||'';hd.shipAddr=sh.slice(1).join(' ');found+=(bl.length>0)+(sh.length>0);
+ let cols=null;const rows=[];
+ for(const pg of pages){const hi=pg.lines.findIndex(l=>l.seg.some(g=>/^SL\.?$/i.test(g.s)));if(hi<0)continue;const y0=pg.lines[hi].y;
+  const hl=pg.lines.map((l,i)=>({l,i})).filter(o=>Math.abs(o.l.y-y0)<=9),last=Math.max(...hl.map(o=>o.i));
+  const sg=hl.flatMap(o=>o.l.seg.map(g=>({...g,y:o.l.y}))).sort((p,q)=>(p.x+p.w/2)-(q.x+q.w/2)),cl=[];
+  for(const g of sg){const c=cl[cl.length-1];if(c&&g.x<=c.r+1&&g.x+g.w>=c.x-1){c.x=Math.min(c.x,g.x);c.r=Math.max(c.r,g.x+g.w);c.p.push(g)}else cl.push({x:g.x,r:g.x+g.w,p:[g]})}
+  cl.sort((p,q)=>p.x-q.x);cl.forEach(c=>c.t=clean(c.p.sort((p,q)=>p.y-q.y).map(g=>g.s).join(' ')));
+  const a=cl.findIndex(c=>/^SL\.?$/i.test(c.t)),b=cl.findIndex(c=>/^Order\s*QTY$/i.test(c.t));if(a<0||b<=a)continue;
+  if(!cols)cols=cl.slice(a+1,b).map((c,i)=>({i:i+1,label:c.t}));
+  const hs=cl.slice(a),cen=hs.map(c=>(c.x+c.r)/2),oq=b-a,isN=t=>/^[\d.,]+$/.test(t.trim());
+  const col=it=>{const s=it.x;if(isN(it.s)&&s>=cen[oq-1]){const m=s+it.w/2;let bj=oq;for(let q=oq;q<hs.length;q++)if(Math.abs(cen[q]-m)<Math.abs(cen[bj]-m))bj=q;return bj}const j=cen.findIndex(c=>c>=s);return j<0?hs.length-1:j};
+  let cur=null;for(let i=last+1;i<pg.lines.length;i++){const l=pg.lines[i],t=l.seg.map(g=>g.s).join(' ');if(/^Total\b/i.test(l.seg[0]?.s)||/Customer\/Applicant|Prepared By/i.test(t))break;
+   const first=l.it[0];if(first&&isN(first.s)&&col(first)===0){cur=Array(hs.length).fill('');rows.push(cur)}if(!cur)continue;
+   l.it.forEach(it=>{const j=col(it);if(j===0&&isN(it.s))return;cur[j]=(cur[j]?cur[j]+' ':'')+it.s.trim()})}}
+ if(!cols||!rows.length){showTab('p');return showMsg('Table not recognised',`<p>Header details were ${found?'partly':'not'} found, but the item table could not be located.</p>`)}
+ const k=cols.length;snap();S=finalize({docType:'challan',cols,head:hd,appr:[],rows:rows.map(c=>{const kk={};cols.forEach((x,i)=>kk[x.i]=clean(c[i+1]));return{k:kk,orderQty:clean(c[k+1]),challanQTY:clean(c[k+2]),unit:clean(c[k+3]),remarks:clean(c[k+4])}})});SEL.clear();showTab('c');render();
+ showNote(`Extracted from ${PDFNAME}: ${rows.length} row(s) and ${found} header field(s).`);toast('PDF converted to editable challan (approximate)','ok')
+}
+
+/* ---------- init ---------- */
+if($('coSelect'))$('coSelect').value=getActiveCoId();
+tokUI();applyZoom();render();document.fonts&&document.fonts.ready.then(()=>{relayout();barcodes()});
+addEventListener('beforeunload',e=>{if(S&&HIST.length){e.preventDefault();e.returnValue=''}});
+</script></body></html>
